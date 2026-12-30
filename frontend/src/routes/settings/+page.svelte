@@ -47,10 +47,6 @@
 <div class="w narrow">
 	<section>
 		<h1>{t('settings')}</h1>
-		<div class="acts" role="group" aria-label={t('language')}>
-			<button aria-pressed={i18n.language === 'uk'} onclick={() => (i18n.language = 'uk')}>Українська</button>
-			<button aria-pressed={i18n.language === 'en'} onclick={() => (i18n.language = 'en')}>English</button>
-		</div>
 	</section>
 
 	<Records

@@ -28,13 +28,21 @@ make deploy HOST=server
 
 The script makes a backup first. If the new release does not become healthy within a minute, it goes back to the previous one. If the release had already changed the schema, it also restores the backup made just before that.
 
-The server listens on `127.0.0.1:8001`. For a new installation, add a site to Caddy:
+The server listens on `127.0.0.1:8001`. Caddy puts it on the network.
 
+## Address
+
+`deploy/install-site.sh` expects one Caddy shared by all sites of the server: the daemon `com.services.caddy` with `/Users/services/caddy/Caddyfile`, which has `local_certs`, `storage file_system /Users/services/caddy/data` and `import sites/*.caddy`, and the certificate of its authority in `/Users/services/caddy/root.crt`.
+
+```bash
+sudo /Users/services/beanbrain/current/deploy/install-site.sh beanbrain.example [OTHER_ADDRESS...]
 ```
-beanbrain.example {
-	reverse_proxy 127.0.0.1:8001
-}
-```
+
+The domain works over HTTPS, and plain HTTP leads there. Other addresses, such as an IP, stay on plain HTTP. If the site does not answer, the previous one comes back. Restarting Caddy interrupts the other sites for a moment.
+
+Every device has to trust `root.crt` once. On iOS, install the profile, then turn it on in Settings → General → About → Certificate Trust Settings. If the address changed, connect Claude again with the command from the settings page.
+
+On an iPhone, open the site in Safari and choose Share → Add to Home Screen.
 
 ## Moving from version 0.3
 

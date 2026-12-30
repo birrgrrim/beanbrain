@@ -19,10 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Ukrainian names of flavours. Flavours that the roastery uses and BeanBrain did not know are added
 - Local copies of photos of bags, made from the originals
 - Daily database backups made by the backend, and one before every migration
+- HTTPS with the certificate authority of Caddy (`deploy/install-site.sh`)
+- An icon on the home screen of a phone, which opens BeanBrain without the browser around it
 - Encrypted copies of backups in a synced folder, such as iCloud Drive, and a warning when backups stop
 - Tests for migrations and backups, including a check that models and migrations agree
 
 ### Changed
+- The language is chosen at the bottom of every page
 - `GET /api/coffees/` returns whole coffees. `avg_rating`, `person_rating` and `default_grind` are gone
 - People, grinders and brew setups that are in use cannot be deleted
 - SvelteKit 3, Vite 8 and TypeScript 6, without Tailwind CSS
