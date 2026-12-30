@@ -1,4 +1,4 @@
-.PHONY: setup dev check test build release deploy
+.PHONY: setup dev demo check test build release deploy
 
 setup: ## Install dependencies
 	cd backend && uv sync
@@ -6,6 +6,9 @@ setup: ## Install dependencies
 
 dev: ## Run the API on :42001 and the UI on :42002
 	scripts/dev.sh
+
+demo: build ## Run BeanBrain with invented coffee on :42003: make demo LANGUAGE=uk
+	cd backend && uv run python -m app.demo --language $(or $(LANGUAGE),en)
 
 check: ## Lint the backend and type-check the frontend
 	cd backend && uv run ruff check .

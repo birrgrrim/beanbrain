@@ -16,6 +16,7 @@ make setup            # uv sync + npm ci
 make dev              # starts both (backend :42001, frontend :42002)
 make check test       # lint, type check, pytest
 make build            # the backend serves the result
+make demo             # invented coffee on :42003, LANGUAGE=uk for Ukrainian
 ```
 
 Open :42002 while developing. Production is one process on :8001 that serves the API under `/api`, uploads under `/avatars` and the UI everywhere else (`app/spa.py`).
@@ -39,6 +40,7 @@ backend/
     restore.py        # Replaces the database with a backup
     spa.py            # Serves the built frontend
     database.py       # SQLite engine + session 
+    demo.py           # Invented household for `make demo` and screenshots
     seed.py           # Initial data (descriptors, origins)
     routers/          # API endpoints (coffees, reviews, equipment, scrape, etc.)
     scrapers/         # Roastery scrapers (MadHeads implemented)
@@ -118,7 +120,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (130 tests), ruff linting
+- Backend: pytest with in-memory SQLite (132 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`
@@ -133,7 +135,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Version**: update `frontend/package.json`, `backend/pyproject.toml`, and `backend/app/__init__.py` on release
 - **PR merge**: the user decides on every merge — never auto-merge. One topic per PR, one open at a time
 - **Deploy**: by the user, from `main` after the merge (`make deploy HOST=...` asks for a sudo password)
-- **Private details**: this repository is public. No databases, network addresses or other details of the owner's server
+- **Private details**: this repository is public. No databases, photos of the owner's data (use `make demo` and `scripts/screenshots.py`), network addresses or other details of the owner's server
 
 ### Versioning strategy
 - **Schema-changing issues** (new/altered DB columns, migrations): each gets its own minor version bump (0.3.0 → 0.3.1 → 0.3.2)

@@ -194,7 +194,9 @@ export function verdictText({ way, verdict: given }: Judged): string {
 	} else {
 		text = t(given.kind === 'all' && store.tasters.length === 1 ? 'liked' : VERDICTS[given.kind]);
 	}
-	return way ? `${way}: ${text[0].toLowerCase()}${text.slice(1)}` : text;
+	if (!way) return text;
+	// A name keeps its capital letter.
+	return `${way}: ${given.kind === 'some' ? text : text[0].toLowerCase() + text.slice(1)}`;
 }
 const VERDICTS = { none: 'notRated', all: 'likedByAll', fine: 'fine', no: 'dontBuy' } as const;
 
