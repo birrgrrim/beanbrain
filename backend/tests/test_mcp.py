@@ -90,9 +90,11 @@ def test_life_of_a_bag(assistant):
     coffee_id = coffee["id"]
     assert assistant.call("open_bag", coffee_id=coffee_id)["is_open"]
     assistant.call("set_grind", coffee_id=coffee_id, setting=18)
-    grinds = assistant.call("set_grind", coffee_id=coffee_id, setting=17.5)["grinds"]
-    assert grinds == [
-        {"grinder": "Mill A", "brew_setup": "espresso: Machine", "setting": 17.5, "earlier": [18.0]}
+    [grind] = assistant.call("set_grind", coffee_id=coffee_id, setting=17.5, seconds=26, note="Good")["grinds"]
+    assert (grind["grinder"], grind["brew_setup"], grind["setting"]) == ("Mill A", "espresso: Machine", 17.5)
+    assert [(b["setting"], b["seconds"], b["note"]) for b in grind["brews"]] == [
+        (18.0, None, None),
+        (17.5, 26.0, "Good"),
     ]
     assistant.call("finish_bag", coffee_id=coffee_id)
     assistant.call("rate_coffee", coffee_id=coffee_id, person="kate", rating=6, comment="Too sour")

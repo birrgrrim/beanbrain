@@ -1,17 +1,22 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { api, type CoffeeInput } from '#lib/api.ts';
+	import { api, type Coffee, type CoffeeInput } from '#lib/api.ts';
 	import CoffeeForm from '#lib/components/CoffeeForm.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
-	import { store, toast } from '#lib/store.svelte.ts';
+	import { store, toast, verdictText } from '#lib/store.svelte.ts';
 
 	let url = $state('');
 	let searching = $state(false);
 	let problem = $state('');
 
-	async function added(coffee: { id: number; name: string }) {
+	async function added(coffee: Coffee) {
 		await store.load();
-		toast.say(t('saidHome', coffee.name));
+		// Bought before: remind whether it was liked.
+		toast.say(
+			coffee.reviews.length
+				? t('saidHadBefore', coffee.name, verdictText(coffee))
+				: t('saidHome', coffee.name)
+		);
 		await goto(`/coffees/${coffee.id}`);
 	}
 
@@ -26,8 +31,19 @@
 		}
 		searching = false;
 	}
-	const create = async (data: CoffeeInput) =>
-		added(await api.coffees.create({ ...data, in_stock: true }));
+	async function create(data: CoffeeInput) {
+		const same = store.coffees.find(
+			(c) =>
+				c.name.toLowerCase() === data.name?.toLowerCase() &&
+				c.roastery_id === data.roastery_id &&
+				(!data.roast_level || c.roast_level === data.roast_level)
+		);
+		await added(
+			same
+				? await api.coffees.update(same.id, { in_stock: true })
+				: await api.coffees.create({ ...data, in_stock: true })
+		);
+	}
 </script>
 
 <svelte:head><title>{t('newBag')} · BeanBrain</title></svelte:head>

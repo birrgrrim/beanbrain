@@ -144,6 +144,8 @@ class GrinderSettingCreate(BaseModel):
     grinder_id: int
     brew_setup_id: int
     setting: float
+    seconds: float | None = Field(default=None, gt=0, le=3600)
+    grams: float | None = Field(default=None, gt=0, le=5000)
     notes: str | None = None
 
 
@@ -153,6 +155,8 @@ class GrinderSettingOut(BaseModel):
     grinder_id: int
     brew_setup_id: int
     setting: float
+    seconds: float | None = None
+    grams: float | None = None
     notes: str | None = None
     created_at: datetime | None = None
     grinder: GrinderOut

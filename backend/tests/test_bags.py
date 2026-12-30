@@ -36,11 +36,11 @@ def add(client, page=PAGE):
         return client.post("/coffees/from-url", json={"url": page.roastery_url})
 
 
-def test_only_one_bag_is_open(client, coffee_ids):
+def test_several_bags_are_open(client, coffee_ids):
     for coffee_id in coffee_ids:
         assert client.post(f"/coffees/{coffee_id}/open").status_code == 200
-    opened = [c["name"] for c in client.get("/coffees/").json() if c["opened_at"]]
-    assert opened == ["Two"]
+    opened = {c["name"] for c in client.get("/coffees/").json() if c["opened_at"]}
+    assert opened == {"One", "Two"}
 
 
 def test_finished_bag_is_not_at_home(client, coffee_ids):
@@ -99,13 +99,14 @@ def test_rating_again_keeps_the_comment(client, coffee_ids):
 def test_grind_history(client, coffee_ids):
     grinder = client.post("/grinders/", json={"manufacturer": "Test"}).json()["id"]
     setup = client.post("/brew-setups/", json={"method_type": "espresso", "manufacturer": "Test"}).json()["id"]
-    for setting in (18, 17.5):
-        client.post(
-            f"/coffees/{coffee_ids[0]}/settings/",
-            json={"grinder_id": grinder, "brew_setup_id": setup, "setting": setting},
-        )
+    url = f"/coffees/{coffee_ids[0]}/settings/"
+    gear = {"grinder_id": grinder, "brew_setup_id": setup}
+    client.post(url, json={**gear, "setting": 18})
+    client.post(url, json={**gear, "setting": 17.5, "seconds": 27, "grams": 36, "notes": "Better"})
+    assert client.post(url, json={**gear, "setting": 17, "seconds": 0}).status_code == 422
     coffee = client.get(f"/coffees/{coffee_ids[0]}").json()
-    assert [s["setting"] for s in coffee["grinder_settings"]] == [18, 17.5]
+    kept = [(s["setting"], s["seconds"], s["grams"], s["notes"]) for s in coffee["grinder_settings"]]
+    assert kept == [(18, None, None, None), (17.5, 27, 36, "Better")]
     assert client.delete(f"/grinders/{grinder}").status_code == 409
 
 

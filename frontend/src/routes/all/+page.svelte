@@ -1,144 +1,77 @@
 <script lang="ts">
 	import type { Coffee } from '#lib/api.ts';
-	import Num from '#lib/components/Num.svelte';
-	import { coffeeStyle } from '#lib/flavours.ts';
-	import { currentGrind } from '#lib/grind.ts';
+	import Card from '#lib/components/Card.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
-	import { rating, store, summary } from '#lib/store.svelte.ts';
+	import { opinions, rating, store, summary } from '#lib/store.svelte.ts';
+	import { GOOD, verdict } from '#lib/verdict.ts';
 
 	let query = $state('');
-	let sort = $state<'name' | 'grind' | number | null>(null);
+	/** A number is a person who likes it. */
+	let filter = $state<'' | 'all' | 'no' | number>('');
 
-	const people = $derived(store.tasters.slice(0, 3));
-	const order = $derived(sort ?? people[0]?.id ?? 'name');
-	const grind = (c: Coffee) => currentGrind(c, store.grinder?.id, store.setup?.id);
-	const byName = (a: Coffee, b: Coffee) => a.name.localeCompare(b.name, i18n.language);
-
+	const best = (c: Coffee) => Math.max(0, ...opinions(c).map((o) => o.rating ?? 0));
+	const fits = (c: Coffee) =>
+		filter === '' ||
+		(typeof filter === 'number'
+			? (rating(c, filter)?.rating ?? 0) >= GOOD
+			: verdict(opinions(c)).kind === filter);
 	const shown = $derived.by(() => {
 		const wanted = query.trim().toLowerCase();
 		return store.coffees
-			.filter((c) => `${c.name} ${c.roastery_ref.name} ${summary(c)}`.toLowerCase().includes(wanted))
-			.sort((a, b) => {
-				if (order === 'name') return byName(a, b);
-				if (order === 'grind') return (grind(a) ?? Infinity) - (grind(b) ?? Infinity) || byName(a, b);
-				return (rating(b, order)?.rating ?? 0) - (rating(a, order)?.rating ?? 0) || byName(a, b);
-			});
+			.filter((c) => fits(c) && `${c.name} ${c.roastery_ref.name} ${summary(c)}`.toLowerCase().includes(wanted))
+			.sort((a, b) => best(b) - best(a) || a.name.localeCompare(b.name, i18n.language));
 	});
 </script>
 
-<svelte:head><title>{t('all')} · BeanBrain</title></svelte:head>
+<svelte:head><title>{t('buying')} · BeanBrain</title></svelte:head>
 
 <div class="w">
 	<section>
-		<div class="top">
-			<h1>{t('all')}</h1>
-			<a class="button" href="/new">{t('addCoffee')}</a>
+		<div class="head">
+			<h1>{t('hadBefore')}</h1>
+			<a class="button fill" href="/new">{t('addBought')}</a>
 		</div>
 		{#if store.coffees.length}
 			<div class="bar">
 				<input type="search" bind:value={query} placeholder={t('searchHint')} aria-label={t('search')} />
-				{#each people as { id, name } (id)}
-					<button aria-pressed={order === id} onclick={() => (sort = id)}>{t('tasteOf', name)}</button>
-				{/each}
-				<button aria-pressed={order === 'grind'} onclick={() => (sort = 'grind')}>{t('grind')}</button>
-				<button aria-pressed={order === 'name'} onclick={() => (sort = 'name')}>{t('name')}</button>
+				{@render choice('', t('everything'))}
+				{#if store.tasters.length > 1}
+					{@render choice('all', t('likedByAll'))}
+					{#each store.tasters as { id, name } (id)}{@render choice(id, name)}{/each}
+				{/if}
+				{@render choice('no', t('dontBuy'))}
 			</div>
-			<div class="line head mute" aria-hidden="true" style="--people:{people.length}">
-				<i></i><i></i><span>{t('grind').toLowerCase()}</span>
-				{#each people as { id, name } (id)}<span>{name[0]}</span>{/each}
-			</div>
-			<ul>
+			<div class="grid">
 				{#each shown as coffee (coffee.id)}
-					<li>
-						<a class="line" href="/coffees/{coffee.id}" style="{coffeeStyle(coffee)};--people:{people.length}">
-							<i class="stripe"></i>
-							<span>
-								<b>{coffee.name}</b>
-								<span class="mute">{summary(coffee)}{coffee.in_stock ? `. ${t('atHome')}` : ''}</span>
-							</span>
-							<span class="n"><Num value={grind(coffee)} /></span>
-							{#each people as { id, name } (id)}
-								<span class="r">
-									<span class="hidden">{name}: </span>{rating(coffee, id)?.rating ?? '·'}
-								</span>
-							{/each}
-						</a>
-					</li>
+					<Card {coffee} mode="buy" />
 				{:else}
-					<li class="mute">{t('noMatch')}</li>
+					<p class="mute">{t('noMatch')}</p>
 				{/each}
-			</ul>
+			</div>
 		{:else}
 			<p class="mute">{t('noCoffee')}</p>
 		{/if}
 	</section>
 </div>
 
+{#snippet choice(value: typeof filter, text: string)}
+	<button aria-pressed={filter === value} onclick={() => (filter = value)}>{text}</button>
+{/snippet}
+
 <style>
-	.top {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 12px;
-	}
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px;
-		margin-top: 16px;
+		gap: 8px;
+		margin-top: 14px;
 	}
-	.bar input {
-		flex: 1 1 220px;
+	input {
+		flex: 1 1 260px;
+		width: auto;
 	}
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	.line {
-		display: grid;
-		grid-template-columns: 12px minmax(0, 1fr) 62px repeat(var(--people), 34px);
-		gap: 10px;
-		align-items: center;
-		padding: 10px 0;
-		border-bottom: 1px solid var(--line);
-		text-decoration: none;
-	}
-	.head {
-		margin-top: 18px;
-		padding: 0;
-		border: 0;
-		font-size: 14px;
-	}
-	.head span,
-	.line .n,
-	.r {
-		text-align: right;
-	}
-	.stripe {
-		align-self: stretch;
-		border-radius: 7px;
-		background: var(--f);
-	}
-	b,
-	b + .mute {
-		display: block;
-	}
-	.line .n {
-		font-size: 34px;
-	}
-	.r {
-		font-weight: 700;
-		font-size: 20px;
-	}
-	.hidden {
-		position: absolute;
-		clip-path: inset(50%);
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-	}
-	li.mute {
-		padding-block: 16px;
+	@media (max-width: 520px) {
+		input {
+			flex-basis: 100%;
+		}
 	}
 </style>

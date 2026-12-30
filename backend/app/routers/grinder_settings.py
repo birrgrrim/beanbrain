@@ -35,6 +35,8 @@ def create_grinder_setting(
         grinder_id=data.grinder_id,
         brew_setup_id=data.brew_setup_id,
         setting=data.setting,
+        seconds=data.seconds,
+        grams=data.grams,
         notes=data.notes,
     )
     db.add(setting)

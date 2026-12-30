@@ -40,6 +40,10 @@ export interface GrindSetting {
 	grinder_id: number;
 	brew_setup_id: number;
 	setting: number;
+	seconds: number | null;
+	grams: number | null;
+	notes: string | null;
+	created_at: string | null;
 }
 export interface Review {
 	id: number;
@@ -131,7 +135,7 @@ export const api = {
 		refresh: (id: number) => request<Coffee>('POST', `/coffees/${id}/refresh`),
 		open: (id: number) => request<Coffee>('POST', `/coffees/${id}/open`),
 		finish: (id: number) => request<Coffee>('POST', `/coffees/${id}/finish`),
-		addGrind: (id: number, data: Omit<GrindSetting, 'id'>) =>
+		addGrind: (id: number, data: Omit<GrindSetting, 'id' | 'created_at'>) =>
 			request<GrindSetting>('POST', `/coffees/${id}/settings/`, data),
 		removeGrind: (id: number, setting: number) =>
 			request<void>('DELETE', `/coffees/${id}/settings/${setting}`),
