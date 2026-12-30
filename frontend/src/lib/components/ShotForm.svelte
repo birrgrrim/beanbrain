@@ -36,10 +36,10 @@
 			notes: note.trim() || null
 		};
 		// What the toast will say, worked out before the brew is saved.
-		const row = { ...data, id: 0, created_at: null };
+		const row = { ...data, id: 0, created_at: new Date().toISOString().slice(0, -1) };
 		const after = { ...coffee, grinder_settings: [...coffee.grinder_settings, row] };
 		const all = store.coffees.map((c) => (c.id === coffee.id ? after : c));
-		const next = ownGrind(after, gear, usualGrams(all, gear))!;
+		const next = ownGrind(after, gear, usualGrams(all, gear), all)!;
 		let made = 0;
 		const saved = await change(
 			async () => (made = (await api.coffees.addGrind(coffee.id, data)).id),

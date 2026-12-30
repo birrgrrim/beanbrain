@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Card from '#lib/components/Card.svelte';
+	import Cleaning from '#lib/components/Cleaning.svelte';
 	import Gear from '#lib/components/Gear.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { store } from '#lib/store.svelte.ts';
@@ -31,4 +32,5 @@
 			</div>
 		</section>
 	{/if}
+	<Cleaning />
 </div>

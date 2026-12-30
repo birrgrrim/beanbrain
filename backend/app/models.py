@@ -139,6 +139,20 @@ class Grinder(Base):
     step = Column(Float, default=1)
 
     grinder_settings = relationship("GrinderSetting", back_populates="grinder")
+    cleanings = relationship(
+        "GrinderCleaning", cascade="all, delete-orphan", order_by="GrinderCleaning.cleaned_at"
+    )
+
+
+class GrinderCleaning(Base):
+    """After it the same grind has another number on the scale. Older settings stay as they were."""
+
+    __tablename__ = "grinder_cleanings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    grinder_id = Column(Integer, ForeignKey("grinders.id", ondelete="CASCADE"), nullable=False)
+    cleaned_at = Column(DateTime, nullable=False)  # UTC
+    shift = Column(Float, nullable=True)  # what to add to older settings, null = not known
 
 
 class BrewSetup(Base):

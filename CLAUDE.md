@@ -69,6 +69,7 @@ frontend/
 - **Several open bags** — `opened_at` is set while a bag is open. `in_stock` means at home
 - **Brews** — each `grinder_settings` row is one brew, with seconds from the first drop, grams and a note, and is never updated. A row without seconds is a setting that was only saved
 - **The next setting** — `ownGrind` in `grind.ts`: an espresso should take 25 ± 2 s, a larger number is coarser. Other methods have no goal. A coffee without brews gets a setting from similar ones
+- **Cleaning the grinder** — a `grinder_cleanings` row with a date and the shift of the scale. Old brews never change: `ownGrind` adds the shifts of later cleanings and shows the result with ≈. Without a typed shift, `shiftAt` takes it from coffees brewed before and after. Brews without a date are older than any cleaning
 - **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
 - **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
 - **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
@@ -90,6 +91,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - Coffees: `GET/POST /coffees/`, `GET/PUT/DELETE /coffees/{id}`, `POST /coffees/{id}/refresh`
 - Reviews: `PUT /coffees/{id}/reviews/` (upsert), `DELETE /coffees/{id}/reviews/{rid}`
 - Grinder settings: `POST/DELETE /coffees/{id}/settings/`
+- Cleanings: `POST/DELETE /grinders/{id}/cleanings`
 - Equipment CRUD: `GET/POST/PUT/DELETE /grinders`, `/brew-setups`
 - Roasteries: `GET/POST/PUT/DELETE /roasteries/`, `POST /roasteries/{id}/refresh`
 - Scrape: `GET /scrape/?url=...`
@@ -115,7 +117,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (128 tests), ruff linting
+- Backend: pytest with in-memory SQLite (130 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`

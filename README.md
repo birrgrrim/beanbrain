@@ -10,6 +10,7 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 - **Brewing** — the bags at home with their grinder settings, made to be read on a phone beside the machine. Several can be open
 - **Dialling in** — record the seconds of each espresso, and BeanBrain tells what to set next to get to 25. The brews stay, so you can go on another day
 - **A place to start** — for a new coffee it shows the settings of others from the same country or its neighbours
+- **Cleaning the grinder** — the scale moves after it, so BeanBrain moves the older settings too, as an estimate
 - **Buying** — what you have had, and whether everyone liked it, one of you or nobody. Each person rates separately
 - **Adding by link** — name, flavours, origin and a sharp photo come from the roastery's page (MadHeads for now)
 - **Claude** — over MCP it adds bags, saves grinds and ratings, and advises what to buy next from what the shop sells

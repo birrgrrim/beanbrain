@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { api, type Coffee, type GrindSetting } from '#lib/api.ts';
-	import { brews, clamp, GOAL, TOLERANCE } from '#lib/grind.ts';
+	import { api, type Coffee } from '#lib/api.ts';
+	import { brews, clamp, cleaningsBefore, GOAL, TOLERANCE } from '#lib/grind.ts';
 	import { dayOf, num, t } from '#lib/i18n.svelte.ts';
 	import { change, store } from '#lib/store.svelte.ts';
 	import Collar from './Collar.svelte';
@@ -39,7 +39,7 @@
 		tried = null;
 		recording = false;
 	}
-	const add = (row: Omit<GrindSetting, 'id' | 'created_at'>) => api.coffees.addGrind(coffee.id, row);
+	const add = (row: Parameters<typeof api.coffees.addGrind>[1]) => api.coffees.addGrind(coffee.id, row);
 
 	async function keep() {
 		if (!gear || value === null) return;
@@ -112,7 +112,11 @@
 								: ''}<a href="/coffees/{other.id}">{other.name}</a>&nbsp;<b>{num(setting)}</b>{/each}.
 					{:else if next?.own}
 						{const { last, reason } = $derived(next.own)}
-						{#if reason === 'kept'}
+						{#if reason === 'shifted'}
+							{t('whyShifted', num(next.own.before!))}
+						{:else if reason === 'stale'}
+							{t('whyStale')}
+						{:else if reason === 'kept'}
 							{t(last.seconds === null ? 'whyKept' : 'whyLast')}
 						{:else}
 							{t('whyTook', num(last.setting), num(last.seconds ?? 0))}{last.grams
@@ -140,7 +144,12 @@
 						{#if espresso}<span>{t('goal', GOAL)}</span>{/if}
 					</div>
 					<ul>
-						{#each history as brew (brew.id)}
+						{#each history as brew, i (brew.id)}
+							{const period = $derived(cleaningsBefore(brew, gear.grinder))}
+							{const above = $derived(i ? cleaningsBefore(history[i - 1], gear.grinder) : gear.grinder.cleanings.length)}
+							{#if above > period}
+								<li class="cleaned">{t('cleanedOn', dayOf(gear.grinder.cleanings[above - 1].cleaned_at))}</li>
+							{/if}
 							{const about = $derived([
 								brew.created_at && dayOf(brew.created_at),
 								brew.grams !== null && t('inCup', num(brew.grams)),
@@ -247,6 +256,12 @@
 		align-items: center;
 		padding-block: 4px;
 		border-top: 1px solid #f9ede133;
+	}
+	.cleaned {
+		display: block;
+		padding-block: 8px;
+		color: var(--crema);
+		font-size: 15px;
 	}
 	li .n {
 		font-size: 28px;

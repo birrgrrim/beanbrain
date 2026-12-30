@@ -6,6 +6,7 @@ Like the site itself it has no login, so it must stay inside a home network.
 
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
+from datetime import date, datetime, timezone
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
@@ -24,8 +25,9 @@ from . import __version__
 from .catalog import clean_english, find_coffee, find_origin, find_roastery
 from .database import SessionLocal
 from .models import BrewSetup, Coffee, Grinder, Taster
-from .routers import coffees, grinder_settings, reviews
+from .routers import coffees, grinder_settings, grinders, reviews
 from .schemas import (
+    CleaningCreate,
     CoffeeCreate,
     CoffeeFromUrl,
     CoffeeUpdate,
@@ -49,6 +51,9 @@ and what each person thought of it.
 - Dialling in an espresso: from the first drop it should take about 25 seconds, two more or less are
   fine. On this scale a larger number is a coarser grind: slower needs a coarser one, faster a finer
   one. Save every try with its seconds, also a bad one, so that the owner can go on another day.
+- Cleaning the grinder moves its scale. Settings from before a cleaning, and those without a date, do
+  not fit any more: add the shift of every later cleaning, from list_equipment, and say that it is an
+  estimate. If the shift is empty, compare a coffee that was dialled in both before and after.
 - Several bags may be open at once.
 - To recommend coffee, compare the ratings of each person, their tastes differ, with
   shop_catalogue. Answer in the chat with one to three and the reasons. Add a coffee only when the
@@ -106,11 +111,17 @@ class CoffeeInfo(BaseModel):
     ratings: list[Rating]
 
 
+class Cleaning(BaseModel):
+    date: str
+    shift: float | None = Field(description="What to add to settings from before it")
+
+
 class GrinderInfo(BaseModel):
     name: str
     smallest: float
     largest: float | None
     step: float
+    cleanings: list[Cleaning]
 
 
 class Equipment(BaseModel):
@@ -238,7 +249,15 @@ def list_equipment() -> Equipment:
         return Equipment(
             people=[t.name for t in db.query(Taster)],
             grinders=[
-                GrinderInfo(name=_name(g), smallest=g.range_min, largest=g.range_max, step=g.step)
+                GrinderInfo(
+                    name=_name(g),
+                    smallest=g.range_min,
+                    largest=g.range_max,
+                    step=g.step,
+                    cleanings=[
+                        Cleaning(date=f"{c.cleaned_at:%Y-%m-%d}", shift=c.shift) for c in g.cleanings
+                    ],
+                )
                 for g in db.query(Grinder)
             ],
             brew_setups=[_name(s) for s in db.query(BrewSetup)],
@@ -367,6 +386,23 @@ def set_grind(
         return _info(coffees.get_coffee(coffee_id, db))
 
 
+def clean_grinder(
+    day: Annotated[date | None, Field(description="Left out: now")] = None,
+    shift: Annotated[
+        float | None, Field(description="Setting after minus setting before, if the owner knows it")
+    ] = None,
+    grinder: GrinderName = None,
+) -> Equipment:
+    """The owner cleaned the grinder. Settings saved earlier stay, but no longer fit as they are."""
+    with _diary() as db:
+        mill: Grinder = _pick(db.query(Grinder).all(), grinder, "grinder")
+        moment = None
+        if day and day != date.today():
+            moment = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+        grinders.add_cleaning(mill.id, CleaningCreate(cleaned_at=moment, shift=shift), db)
+    return list_equipment()
+
+
 def rate_coffee(
     coffee_id: CoffeeId,
     person: str,
@@ -388,7 +424,7 @@ def rate_coffee(
 
 
 READING = (list_coffees, list_equipment)
-WRITING = (update_coffee, open_bag, finish_bag, set_grind, rate_coffee)
+WRITING = (update_coffee, open_bag, finish_bag, set_grind, clean_grinder, rate_coffee)
 
 
 def _server() -> MCPServer:

@@ -21,7 +21,7 @@
 		<span class="mute">{summary(coffee)}</span>
 		{#if mode === 'buy' && coffee.in_stock}<span class="home">{t('atHome')}</span>{/if}
 	</span>
-	{#if mode === 'brew'}<span class="n"><Num value={next?.value ?? null} />{#if next?.state}<i>{t(next.state)}</i>{/if}</span>{/if}
+	{#if mode === 'brew'}<span class="n">{#if next?.state === 'shifted'}≈{/if}<Num value={next?.value ?? null} />{#if next?.state}<i>{t(next.state)}</i>{/if}</span>{/if}
 	<span class="foot">
 		<span>
 			{#each store.tasters as { id, name } (id)}

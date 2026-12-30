@@ -42,6 +42,16 @@ def test_create_setting_without_notes(client):
     assert resp.json()["notes"] is None
 
 
+def test_deleted_setting_comes_back_with_its_date(client):
+    coffee_id = _create_coffee(client)
+    grinder_id, setup_id = _get_defaults(client)
+    url = f"/coffees/{coffee_id}/settings/"
+    data = {"grinder_id": grinder_id, "brew_setup_id": setup_id, "setting": 10}
+    assert client.post(url, json=data).json()["created_at"]
+    for moment in ("2026-01-10T08:00:00", None):
+        assert client.post(url, json={**data, "created_at": moment}).json()["created_at"] == moment
+
+
 def test_list_grinder_settings(client):
     coffee_id = _create_coffee(client)
     grinder_id, setup_id = _get_defaults(client)

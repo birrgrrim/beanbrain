@@ -89,6 +89,19 @@ class GrinderUpdate(BaseModel):
     step: float | None = None
 
 
+class CleaningCreate(BaseModel):
+    cleaned_at: datetime | None = None  # now
+    shift: float | None = None
+
+
+class CleaningOut(BaseModel):
+    id: int
+    cleaned_at: datetime
+    shift: float | None = None
+
+    model_config = {"from_attributes": True}
+
+
 class GrinderOut(BaseModel):
     id: int
     manufacturer: str
@@ -98,6 +111,7 @@ class GrinderOut(BaseModel):
     range_min: float
     range_max: float | None = None
     step: float
+    cleanings: list[CleaningOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -147,6 +161,8 @@ class GrinderSettingCreate(BaseModel):
     seconds: float | None = Field(default=None, gt=0, le=3600)
     grams: float | None = Field(default=None, gt=0, le=5000)
     notes: str | None = None
+    # Given when a deleted one comes back. Otherwise it is now.
+    created_at: datetime | None = None
 
 
 class GrinderSettingOut(BaseModel):

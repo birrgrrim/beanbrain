@@ -1,6 +1,21 @@
 import type { Descriptor, Method, Origin } from './api.ts';
 
 const uk = {
+	cleaned: 'Почистив гріндер',
+	cleanedOn: 'Чистка {0}',
+	cleaningDay: 'Коли',
+	wasBefore: 'Помел був',
+	isAfter: 'Тепер такий самий',
+	shiftHint: 'Числа можна не вводити. Тоді зсув порахується, коли запишеш пролив кави, яку вже молов до чистки.',
+	shiftIs: 'Помели до неї зсунуто на {0}.',
+	shiftUnknown: 'Зсув ще не відомий.',
+	removeCleaning: 'Прибрати цю чистку',
+	saidCleaned: 'Чистку записано',
+	saidCleaningRemoved: 'Чистку прибрано',
+	shifted: 'після чистки',
+	stale: 'до чистки',
+	whyShifted: 'До чистки гріндера було {0}. Це оцінка, перевір її проливом.',
+	whyStale: 'Це помел до чистки гріндера, тепер він може бути інший.',
 	brewing: 'Готую',
 	buying: 'Купую',
 	opened: 'Відкриті',
@@ -155,6 +170,21 @@ const uk = {
 export type Key = keyof typeof uk;
 
 const en: Record<Key, string> = {
+	cleaned: 'I cleaned the grinder',
+	cleanedOn: 'Cleaned on {0}',
+	cleaningDay: 'When',
+	wasBefore: 'Grind before',
+	isAfter: 'The same one now',
+	shiftHint: 'You can leave the numbers empty. Then the shift is worked out when you record a brew of a coffee that you ground before the cleaning.',
+	shiftIs: 'Grinds from before it are moved by {0}.',
+	shiftUnknown: 'The shift is not known yet.',
+	removeCleaning: 'Remove this cleaning',
+	saidCleaned: 'Cleaning saved',
+	saidCleaningRemoved: 'Cleaning removed',
+	shifted: 'after cleaning',
+	stale: 'before cleaning',
+	whyShifted: 'It was {0} before the grinder was cleaned. This is an estimate, check it with a brew.',
+	whyStale: 'This grind is from before the grinder was cleaned. It may be different now.',
 	brewing: 'Brewing',
 	buying: 'Buying',
 	opened: 'Open',

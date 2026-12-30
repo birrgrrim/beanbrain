@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import null
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
@@ -39,6 +40,9 @@ def create_grinder_setting(
         grams=data.grams,
         notes=data.notes,
     )
+    if "created_at" in data.model_fields_set:
+        # A plain None would become the default, which is now.
+        setting.created_at = null() if data.created_at is None else data.created_at
     db.add(setting)
     db.commit()
     db.refresh(setting)
