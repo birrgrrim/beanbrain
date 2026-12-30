@@ -184,7 +184,7 @@
 		margin-top: 14px;
 	}
 	.brew {
-		max-width: 440px;
+		max-width: 480px;
 	}
 	.lead {
 		margin-top: 18px;

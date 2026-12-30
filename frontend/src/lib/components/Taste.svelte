@@ -52,7 +52,7 @@
 	.person,
 	.person + :global(div),
 	input {
-		max-width: 440px;
+		max-width: 480px;
 	}
 	input {
 		margin-top: 4px;

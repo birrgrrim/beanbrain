@@ -248,33 +248,54 @@
 		font-weight: 600;
 		overflow-wrap: anywhere;
 	}
-	/* On a wide screen everything about the coffee is beside the work, on the same ground. */
+	/* Three columns on a wide screen. The ground of the outer two goes on to the edges of the window. */
 	@media (min-width: 1100px) {
 		.whole {
-			--line: #f9ede126;
-			--mute: #f9ede1c4;
-			--bean: var(--crema);
-			--ink: var(--on-ground);
-			--bg: var(--ground);
+			--gap: clamp(32px, 3.4vw, 48px);
+			overflow: clip;
 			background: var(--ground);
-			color: var(--on-ground);
 		}
 		.parts {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(300px, 350px);
-			gap: 48px;
+			grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 390px);
 			max-width: 1320px;
 			margin: auto;
-			padding: 0 40px 44px;
+			padding-inline: 40px;
 		}
 		.parts .w {
 			margin: 0;
 			padding-inline: 0;
 			width: 100%;
 		}
+		.dark,
+		.side {
+			position: relative;
+			isolation: isolate;
+		}
 		.page {
-			grid-template-columns: minmax(220px, 3fr) minmax(0, 5fr);
-			padding-bottom: 0;
+			grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+			gap: calc(2 * var(--gap));
+			padding-right: var(--gap);
+		}
+		.info {
+			position: relative;
+		}
+		.info::before,
+		.side::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+		}
+		.info::before {
+			inset: -100vh calc(-1 * var(--gap)) -300vh -100vw;
+			background: var(--ground-deep);
+		}
+		.side::before {
+			inset: 0 -100vw 0 0;
+			background: var(--bg);
+		}
+		.parts .side {
+			padding: 0 0 44px var(--gap);
 		}
 		.side section {
 			padding-top: 72px;
