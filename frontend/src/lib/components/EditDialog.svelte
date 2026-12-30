@@ -2,7 +2,6 @@
 	import { api, type Grinder, type BrewSetup, type Taster, type BrewMethodType } from '$lib/api';
 	import { t } from '$lib/i18n';
 
-	const BASE_URL = import.meta.env.DEV ? 'http://localhost:8001' : '/api';
 
 	const PERSON_PRESETS = ['/img/avatar-person-1.png', '/img/avatar-person-2.png', '/img/avatar-person-3.png', '/img/avatar-person-4.png'];
 	const GRINDER_PRESETS = ['/img/grinder-auto.png', '/img/grinder-manual.png'];
@@ -116,10 +115,10 @@
 			try {
 				const form = new FormData();
 				form.append('file', file);
-				const res = await fetch(`${BASE_URL}/avatars/upload`, { method: 'POST', body: form });
+				const res = await fetch('/api/avatars/upload', { method: 'POST', body: form });
 				if (!res.ok) throw new Error('Upload failed');
 				const data = await res.json();
-				avatarUrl = `${BASE_URL}${data.path}`;
+				avatarUrl = data.path;
 			} finally {
 				uploading = false;
 			}

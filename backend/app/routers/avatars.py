@@ -1,12 +1,12 @@
-import os
 import uuid
 
 from fastapi import APIRouter, UploadFile, HTTPException
 from PIL import Image
 
+from ..config import AVATAR_DIR
+
 router = APIRouter(prefix="/avatars", tags=["avatars"])
 
-AVATAR_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "avatars")
 AVATAR_SIZE = (128, 128)
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
@@ -16,10 +16,10 @@ async def upload_avatar(file: UploadFile):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WebP images are supported")
 
-    os.makedirs(AVATAR_DIR, exist_ok=True)
+    AVATAR_DIR.mkdir(parents=True, exist_ok=True)
 
     filename = f"{uuid.uuid4().hex}.png"
-    filepath = os.path.join(AVATAR_DIR, filename)
+    filepath = AVATAR_DIR / filename
 
     contents = await file.read()
     if len(contents) > 5 * 1024 * 1024:

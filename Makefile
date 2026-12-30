@@ -1,69 +1,24 @@
-.PHONY: setup-backend setup-frontend dev dev-backend dev-frontend test test-backend \
-       release prod-setup prod-start prod-stop prod-backup
+.PHONY: setup dev check test build release deploy
 
-# === Development ===
-
-setup-backend:
+setup: ## Install dependencies
 	cd backend && uv sync
+	cd frontend && npm ci
 
-setup-frontend:
-	cd frontend && npm install
+dev: ## Run the API on :42001 and the UI on :42002
+	scripts/dev.sh
 
-dev:
-	@echo "Starting backend and frontend..."
-	@make dev-backend & make dev-frontend
+check: ## Lint the backend and type-check the frontend
+	cd backend && uv run ruff check .
+	cd frontend && npm run check
 
-dev-backend:
-	cd backend && uv run uvicorn app.main:app --reload --port 8001
+test:
+	cd backend && uv run pytest
 
-dev-frontend:
-	cd frontend && npm run dev -- --port 5173
-
-test: test-backend
-
-test-backend:
-	cd backend && uv run pytest tests/ -v
-
-# === Release ===
-
-RELEASE_DIR = release/beanbrain
-
-release: test
-	@echo "Building release..."
-	rm -rf release/
-	mkdir -p $(RELEASE_DIR)/backend $(RELEASE_DIR)/frontend
-	# Backend: source + deps spec + migrations
-	cp -r backend/app $(RELEASE_DIR)/backend/
-	cp -r backend/migrations $(RELEASE_DIR)/backend/
-	cp backend/alembic.ini backend/pyproject.toml backend/uv.lock $(RELEASE_DIR)/backend/
-	# Frontend: build
+build: ## Build the UI, which the backend then serves
 	cd frontend && npm run build
-	cp -r frontend/build $(RELEASE_DIR)/frontend/
-	cp frontend/package.json frontend/package-lock.json $(RELEASE_DIR)/frontend/
-	# Deploy scripts
-	cp -r deploy $(RELEASE_DIR)/
-	# Top-level files
-	cp Makefile $(RELEASE_DIR)/
-	# Package
-	cd release && tar czf beanbrain-release.tar.gz beanbrain/
-	@echo "Release built: release/beanbrain-release.tar.gz"
 
-# === Production (runs on target machine) ===
+release: ## Pack the committed code and the built UI into release/
+	deploy/release.sh
 
-prod-setup:
-	cd backend && uv sync --frozen --no-dev
-	cd frontend && npm ci --omit=dev
-
-prod-start:
-	@echo "Starting BeanBrain..."
-	@cd backend && uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 &
-	@cd frontend && PORT=3000 HOST=127.0.0.1 node build &
-	@echo "Backend: http://127.0.0.1:8000  Frontend: http://127.0.0.1:3000"
-
-prod-stop:
-	@-pkill -f "uvicorn app.main:app" 2>/dev/null
-	@-pkill -f "node build" 2>/dev/null
-	@echo "Stopped."
-
-prod-backup:
-	@deploy/backup-db.sh .
+deploy: ## Install the current commit on a server: make deploy HOST=name
+	deploy/deploy.sh "$(HOST)"

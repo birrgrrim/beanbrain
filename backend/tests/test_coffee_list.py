@@ -101,7 +101,7 @@ def test_default_grind_none_without_setting(client):
 
 def test_filter_by_descriptor(client):
     rid = client.post("/roasteries/", json={"name": "R"}).json()["id"]
-    descriptors = client.get("/descriptors").json()
+    descriptors = client.get("/descriptors/").json()
     choc_id = next(d["id"] for d in descriptors if d["name"] == "Chocolate")
     berry_id = next(d["id"] for d in descriptors if d["name"] == "Berry")
 

@@ -20,7 +20,7 @@ def test_create_coffee(client):
 
 def test_create_coffee_with_descriptors(client):
     rid = _create_roastery(client, "Bean Co")
-    descriptors = client.get("/descriptors").json()
+    descriptors = client.get("/descriptors/").json()
     chocolate = next(d for d in descriptors if d["name"] == "Chocolate")
     berry = next(d for d in descriptors if d["name"] == "Berry")
 
