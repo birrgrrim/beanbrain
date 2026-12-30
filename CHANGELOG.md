@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `make demo`: BeanBrain with an invented household, apart from your own data
 - MCP server at `/mcp`: Claude can add bags, open and finish them, save grinds and ratings, and read the catalogue of the shop
 - Brews: seconds, grams and a note for each, and the setting to try next
 - Drip bags as a way to brew, without a grind. If coffee was rated for several ways, Buying shows each of them

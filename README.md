@@ -47,6 +47,8 @@ make setup            # installs Python and Node dependencies
 make dev              # API on :42001, UI on http://localhost:42002
 ```
 
+To look around first, run `make demo` (or `make demo LANGUAGE=uk`). It opens BeanBrain with an invented household on http://127.0.0.1:42003 and never touches your own data.
+
 ### Testing
 
 ```bash

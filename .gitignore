@@ -44,6 +44,9 @@ PLAN.md
 # Database, backups and uploads
 data/
 
+# Invented data, made by `make demo`
+demo-data/
+
 # Release artifacts
 release/
 *.tar.gz

@@ -2,7 +2,7 @@
 	import type { Coffee } from '#lib/api.ts';
 	import Card from '#lib/components/Card.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
-	import { judged, store, summary } from '#lib/store.svelte.ts';
+	import { judged, likedByAll, store, summary } from '#lib/store.svelte.ts';
 	import { GOOD } from '#lib/verdict.ts';
 
 	let query = $state('');
@@ -37,7 +37,7 @@
 				<input type="search" bind:value={query} placeholder={t('searchHint')} aria-label={t('search')} />
 				{@render choice('', t('everything'))}
 				{#if store.tasters.length > 1}
-					{@render choice('all', t('likedByAll'))}
+					{@render choice('all', likedByAll())}
 					{#each store.tasters as { id, name } (id)}{@render choice(id, name)}{/each}
 				{/if}
 				{@render choice('no', t('dontBuy'))}
