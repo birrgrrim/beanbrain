@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Coffee } from '#lib/api.ts';
+	import Beans from './Beans.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { rating, saveRating, store } from '#lib/store.svelte.ts';
 
@@ -12,14 +13,9 @@
 	{#each store.tasters as { id, name } (id)}
 		{const given = $derived(rating(coffee, id))}
 		<p class="who">{name}</p>
-		<div class="rate" role="group" aria-label={name}>
-			{#each { length: 10 }, i}
-				<button
-					aria-label={t('rate', name, i + 1)}
-					aria-pressed={given?.rating === i + 1}
-					onclick={() => saveRating(coffee, id, given?.rating === i + 1 ? null : i + 1)}>{i + 1}</button
-				>
-			{/each}
+		<div class="rate">
+			<Beans value={given?.rating ?? null} {name} onrate={(value) => saveRating(coffee, id, value)} />
+			<b class="n">{given?.rating ?? '–'}</b>
 		</div>
 		{#if given}
 			<input
@@ -41,22 +37,19 @@
 		font-weight: 700;
 	}
 	.rate {
-		display: grid;
-		grid-template-columns: repeat(10, minmax(0, 1fr));
-		gap: 6px;
-		margin-block: 8px;
-		max-width: 640px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-block: 6px 10px;
+		max-width: 400px;
 	}
-	.rate button {
-		padding: 0;
-		border-radius: 12px;
+	.rate .n {
+		min-width: 1.1em;
+		font-size: 44px;
+		text-align: right;
 	}
 	input {
-		max-width: 640px;
-	}
-	@media (max-width: 520px) {
-		.rate {
-			grid-template-columns: repeat(5, 1fr);
-		}
+		max-width: 400px;
 	}
 </style>

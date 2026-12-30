@@ -13,15 +13,11 @@
 
 	const facts = $derived.by(() => {
 		if (!coffee) return [];
-		const of10 = (value: number | null) => value !== null && t('of10', value);
 		return (
 			[
 				[t('country'), coffee.origin_ref && originName(coffee.origin_ref)],
 				[t('process'), coffee.process],
 				[t('roast'), coffee.roast_level && roastName(coffee.roast_level)],
-				[t('sweetness'), of10(coffee.sweetness)],
-				[t('acidity'), of10(coffee.acidity)],
-				[t('bitterness'), of10(coffee.bitterness)],
 				[t('score'), coffee.score !== null && num(coffee.score)],
 				[t('roastery'), coffee.roastery_ref.name],
 				[t('price'), coffee.price !== null && `${coffee.price} ₴`],
@@ -29,6 +25,13 @@
 			] as [string, string | false | null][]
 		).filter((fact): fact is [string, string] => Boolean(fact[1]));
 	});
+
+	const scales = $derived(
+		(['sweetness', 'acidity', 'bitterness'] as const).flatMap((key) => {
+			const value = coffee?.[key] ?? null;
+			return value === null ? [] : [{ key, value }];
+		})
+	);
 
 	const path = $derived(`/coffees/${page.params.id}`);
 	const tasting = $derived(page.url.pathname.endsWith('/taste'));
@@ -106,9 +109,20 @@
 	<div class="w">
 		<section>
 			<h2>{t('about')}</h2>
-			<dl>
-				{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
-			</dl>
+			<div class="about">
+				{#if scales.length}
+					<div class="scales">
+						{#each scales as { key, value } (key)}
+							<span>{t(key)}</span>
+							<span class="bar" role="img" aria-label={t('of10', value)}><i style="width:{value * 10}%"></i></span>
+							<b class="n" aria-hidden="true">{value}</b>
+						{/each}
+					</div>
+				{/if}
+				<dl>
+					{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
+				</dl>
+			</div>
 			<div class="acts">
 				<a class="button" href="/coffees/{coffee.id}/edit">{t('edit')}</a>
 				{#if coffee.roastery_url}
@@ -187,11 +201,40 @@
 			padding-inline: 32px;
 		}
 	}
+	.about {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+		gap: 20px 56px;
+		align-items: start;
+		margin-top: 14px;
+	}
+	.scales {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) 1.2em;
+		gap: 10px 14px;
+		align-items: center;
+	}
+	.scales .n {
+		font-size: 22px;
+		text-align: right;
+	}
+	.bar {
+		height: 12px;
+		border-radius: 6px;
+		background: var(--line);
+		overflow: hidden;
+	}
+	.bar i {
+		display: block;
+		height: 100%;
+		border-radius: 6px;
+		background: var(--bean);
+	}
 	dl {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		gap: 4px 18px;
-		margin: 14px 0 0;
+		margin: 0;
 	}
 	dt {
 		color: var(--mute);

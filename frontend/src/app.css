@@ -8,6 +8,7 @@
 	--ground: #3b2319;
 	--on-ground: #f9ede1;
 	--crema: #e9b872;
+	--bean: light-dark(#7a4a2b, #e9b872);
 	--display: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif;
 }
 * {
@@ -171,6 +172,7 @@ section {
 	align-items: center;
 }
 .dark {
+	--bean: var(--crema);
 	background: var(--ground);
 	color: var(--on-ground);
 }

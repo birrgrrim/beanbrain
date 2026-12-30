@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - MCP server at `/mcp`: Claude can add bags, open and finish them, save grinds and ratings, and read the catalogue of the shop
 - Brews: seconds, grams and a note for each, and the setting to try next
+- Ratings in coffee beans, a turning scale for the grind, a stopwatch for the seconds, bars for sweetness, acidity and bitterness
 - Whether to buy a coffee again, from the ratings of each person
 - Setting the grind of any coffee on its page
 - New interface with two modes: brewing what is at home, and buying. The page of a coffee has brewing and tasting
