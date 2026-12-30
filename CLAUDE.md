@@ -74,7 +74,7 @@ frontend/
 - **MCP** — it records what the owner tells. Advice on what to buy stays in the chat, the site does not show it. No tool deletes coffee or ratings. No login, like the site: home network only
 
 ## Design Language
-- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. The main flavour colours the grind number and the stripe in lists
+- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. Grind numbers on it are caramel `#e9b872` for every coffee. The main flavour colours only the stripe in the list. The owner does not like red and pink as main colours
 - **Typography**: Sofia Sans Condensed 800 for headings and numbers, Sofia Sans for text, both bundled
 - **Logo**: a flat bean with brain folds, dark brown, cream in the dark theme
 - **Controls**: outlined pills at least 44 px high, one filled button for the main action
