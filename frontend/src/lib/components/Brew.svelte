@@ -71,8 +71,8 @@
 	{#if recording && value !== null}
 		<ShotForm {coffee} {gear} {value} onclose={reset} />
 	{:else}
-		<div class={['brew', history.length && 'split']}>
-			<div class="set">
+		<div class="brew">
+			<div>
 				<p class="lead">
 					{t('setTo')}
 					{#if next?.state}<span>{t(next.state)}</span>{/if}
@@ -184,8 +184,7 @@
 		margin-top: 14px;
 	}
 	.brew {
-		display: grid;
-		gap: 8px 48px;
+		max-width: 440px;
 	}
 	.lead {
 		margin-top: 18px;
@@ -198,9 +197,6 @@
 		border-radius: 14px;
 		color: var(--crema);
 		font-size: 15px;
-	}
-	.set {
-		max-width: 400px;
 	}
 	.dial {
 		display: flex;
@@ -285,10 +281,5 @@
 		margin-left: -7px;
 		border-radius: 50%;
 		background: var(--on-ground);
-	}
-	@media (min-width: 1080px) {
-		.split {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
 	}
 </style>

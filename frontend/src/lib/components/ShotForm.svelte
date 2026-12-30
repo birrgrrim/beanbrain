@@ -95,7 +95,7 @@
 
 <style>
 	form {
-		max-width: 400px;
+		max-width: 440px;
 	}
 	.lead {
 		margin-top: 18px;

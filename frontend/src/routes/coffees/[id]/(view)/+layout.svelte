@@ -73,73 +73,77 @@
 <svelte:head><title>{coffee?.name ?? t('notFound')} · BeanBrain</title></svelte:head>
 
 {#if coffee}
-	<div class="dark">
-		<div class="w">
-			<a class="back" href={store.list}>← {t(store.list === '/' ? 'brewing' : 'buying')}</a>
-			<div class="page">
-				<div class="info">
-					<div>
-						<h1>{coffee.name}</h1>
-						<p>{summary(coffee)}</p>
+	<div class="whole">
+		<div class="parts">
+			<div class="dark">
+				<div class="w">
+					<a class="back" href={store.list}>← {t(store.list === '/' ? 'brewing' : 'buying')}</a>
+					<div class="page">
+						<div class="info">
+							<div>
+								<h1>{coffee.name}</h1>
+								<p>{summary(coffee)}</p>
+							</div>
+							<div class="bag"><Bag {coffee} /></div>
+							<div class="state">
+								<b>{t(coffee.opened_at ? 'isOpen' : coffee.in_stock ? 'isClosed' : 'isGone')}</b>
+								{#if coffee.opened_at}
+									<button onclick={finish}>{t('finished')}</button>
+								{:else if coffee.in_stock}
+									<button class="fill" onclick={() => openBag(coffee)}>{t('openBag')}</button>
+								{:else}
+									<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
+								{/if}
+							</div>
+						</div>
+						<div class="panel">
+							<!-- Back leads to the list, not through these two. -->
+							<nav class="seg" aria-label={coffee.name} data-sveltekit-replacestate data-sveltekit-noscroll>
+								<a href={path} aria-current={tasting ? undefined : 'page'}>{t('brew')}</a>
+								<a href="{path}/taste" aria-current={tasting ? 'page' : undefined}>{t('taste')}</a>
+							</nav>
+							{@render children()}
+						</div>
 					</div>
-					<div class="bag"><Bag {coffee} /></div>
-					<div class="state">
-						<b>{t(coffee.opened_at ? 'isOpen' : coffee.in_stock ? 'isClosed' : 'isGone')}</b>
-						{#if coffee.opened_at}
-							<button onclick={finish}>{t('finished')}</button>
-						{:else if coffee.in_stock}
-							<button class="fill" onclick={() => openBag(coffee)}>{t('openBag')}</button>
-						{:else}
-							<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
+				</div>
+			</div>
+
+			<div class="w side">
+				<section>
+					<h2>{t('about')}</h2>
+					<div class="about">
+						{#if scales.length}
+							<div class="scales">
+								{#each scales as { key, value } (key)}
+									<span>{t(key)}</span>
+									<span class="bar" role="img" aria-label={t('of10', value)}><i style="width:{value * 10}%"></i></span>
+									<b class="n" aria-hidden="true">{value}</b>
+								{/each}
+							</div>
+						{/if}
+						<dl>
+							{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
+						</dl>
+					</div>
+					<div class="acts">
+						<a class="button" href="/coffees/{coffee.id}/edit">{t('edit')}</a>
+						{#if coffee.roastery_url}
+							<button onclick={refresh} disabled={busy}>{t('refresh')}</button>
+							<a href={coffee.roastery_url} target="_blank" rel="noreferrer">{t('onSite')}</a>
 						{/if}
 					</div>
-				</div>
-				<div class="panel">
-					<!-- Back leads to the list, not through these two. -->
-					<nav class="seg" aria-label={coffee.name} data-sveltekit-replacestate data-sveltekit-noscroll>
-						<a href={path} aria-current={tasting ? undefined : 'page'}>{t('brew')}</a>
-						<a href="{path}/taste" aria-current={tasting ? 'page' : undefined}>{t('taste')}</a>
-					</nav>
-					{@render children()}
-				</div>
+					{#if removing}
+						<p class="ask">{t('removeAsk', coffee.name)}</p>
+						<div class="acts">
+							<button class="fill" onclick={remove}>{t('removeYes')}</button>
+							<button onclick={() => (removing = false)}>{t('cancel')}</button>
+						</div>
+					{:else}
+						<button class="quiet remove" onclick={() => (removing = true)}>{t('remove')}</button>
+					{/if}
+				</section>
 			</div>
 		</div>
-	</div>
-
-	<div class="w">
-		<section>
-			<h2>{t('about')}</h2>
-			<div class="about">
-				{#if scales.length}
-					<div class="scales">
-						{#each scales as { key, value } (key)}
-							<span>{t(key)}</span>
-							<span class="bar" role="img" aria-label={t('of10', value)}><i style="width:{value * 10}%"></i></span>
-							<b class="n" aria-hidden="true">{value}</b>
-						{/each}
-					</div>
-				{/if}
-				<dl>
-					{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
-				</dl>
-			</div>
-			<div class="acts">
-				<a class="button" href="/coffees/{coffee.id}/edit">{t('edit')}</a>
-				{#if coffee.roastery_url}
-					<button onclick={refresh} disabled={busy}>{t('refresh')}</button>
-					<a href={coffee.roastery_url} target="_blank" rel="noreferrer">{t('onSite')}</a>
-				{/if}
-			</div>
-			{#if removing}
-				<p class="ask">{t('removeAsk', coffee.name)}</p>
-				<div class="acts">
-					<button class="fill" onclick={remove}>{t('removeYes')}</button>
-					<button onclick={() => (removing = false)}>{t('cancel')}</button>
-				</div>
-			{:else}
-				<button class="quiet remove" onclick={() => (removing = true)}>{t('remove')}</button>
-			{/if}
-		</section>
 	</div>
 {:else}
 	<div class="w"><section><h1>{t('notFound')}</h1></section></div>
@@ -243,6 +247,38 @@
 		margin: 0;
 		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	/* On a wide screen everything about the coffee is beside the work, on the same ground. */
+	@media (min-width: 1100px) {
+		.whole {
+			--line: #f9ede126;
+			--mute: #f9ede1c4;
+			--bean: var(--crema);
+			--ink: var(--on-ground);
+			--bg: var(--ground);
+			background: var(--ground);
+			color: var(--on-ground);
+		}
+		.parts {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(300px, 350px);
+			gap: 48px;
+			max-width: 1320px;
+			margin: auto;
+			padding: 0 40px 44px;
+		}
+		.parts .w {
+			margin: 0;
+			padding-inline: 0;
+			width: 100%;
+		}
+		.page {
+			grid-template-columns: minmax(220px, 3fr) minmax(0, 5fr);
+			padding-bottom: 0;
+		}
+		.side section {
+			padding-top: 72px;
+		}
 	}
 	.ask {
 		margin-top: 20px;
