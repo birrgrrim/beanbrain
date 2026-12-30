@@ -38,8 +38,13 @@ def migration_number(config: Config, revision: str | None) -> int:
     return len(list(ScriptDirectory.from_config(config).iterate_revisions(revision, "base")))
 
 
+def current_migration(database_path: Path) -> int:
+    return migration_number(alembic_config(database_path), current_revision(database_path))
+
+
 def upgrade_database(database_path: Path, backup_dir: Path) -> int:
     """Bring the schema up to date. Returns the number of the last migration."""
+    database_path.parent.mkdir(parents=True, exist_ok=True)
     has_data = database_path.exists() and database_path.stat().st_size > 0
     config = alembic_config(database_path)
     head = ScriptDirectory.from_config(config).get_current_head()

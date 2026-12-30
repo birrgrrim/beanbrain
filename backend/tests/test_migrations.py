@@ -6,8 +6,9 @@ import pytest
 from alembic import command
 
 from app import backup, migrate
-from app.backup import back_up_if_due, backup_database, backup_dir_for
+from app.backup import back_up_if_due, backup_database
 from app.migrate import alembic_config, current_revision, upgrade_database
+from app.restore import restore_database
 
 NOON = datetime(2026, 3, 10, 12, tzinfo=timezone.utc)
 
@@ -98,9 +99,25 @@ def test_old_backups_survive_a_long_pause(paths, monkeypatch):
     assert foreign.exists()
 
 
-def test_backup_dir(paths, monkeypatch, tmp_path):
+
+def test_restore_keeps_what_it_replaces(paths, tmp_path):
     database, backups = paths
-    monkeypatch.delenv("BACKUP_DIR", raising=False)
-    assert backup_dir_for(database) == backups
-    monkeypatch.setenv("BACKUP_DIR", str(tmp_path / "elsewhere"))
-    assert backup_dir_for(database) == tmp_path / "elsewhere"
+    upgrade_database(database, backups)
+    run(database, "INSERT INTO tasters (name) VALUES ('Before')")
+    made = backup_database(database, tmp_path / "copies", 6)
+    run(database, "UPDATE tasters SET name = 'After'")
+
+    replaced = restore_database(made, database, backups)
+    assert run(database, "SELECT name FROM tasters") == [("Before",)]
+    assert run(replaced, "SELECT name FROM tasters") == [("After",)]
+    assert run(max(backups.iterdir()), "SELECT name FROM tasters") == [("Before",)]
+
+
+def test_restore_refuses_other_files(paths, tmp_path):
+    database, backups = paths
+    upgrade_database(database, backups)
+    other = tmp_path / "other.db"
+    run(other, "CREATE TABLE something (id INTEGER)")
+    with pytest.raises(ValueError, match="not a BeanBrain backup"):
+        restore_database(other, database, backups)
+    assert not backups.exists()

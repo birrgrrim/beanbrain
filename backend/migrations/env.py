@@ -1,10 +1,10 @@
-import os
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
+from app.config import DATABASE_PATH
 from app.database import Base
 from app import models  # noqa: F401 — ensure all models are registered
 
@@ -14,7 +14,7 @@ config = context.config
 db_url = config.attributes.get("database_url")
 if db_url is None:
     fileConfig(config.config_file_name)
-    db_url = os.environ.get("DATABASE_URL", "sqlite:///./beanbrain.db")
+    db_url = f"sqlite:///{DATABASE_PATH}"
 config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata

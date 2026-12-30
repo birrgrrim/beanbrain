@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import os
 import re
 import sqlite3
 from contextlib import closing
@@ -10,18 +9,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
+from .config import BACKUP_DIR, DATABASE_PATH
 
 logger = logging.getLogger(__name__)
 
 KEEP_NEWEST = 30
 CHECK_INTERVAL = 30 * 60  # seconds
 _NAME = re.compile(r"^beanbrain-.+-m\d{3}-(\d{8}T\d{12})Z\.db$")
-
-
-def backup_dir_for(database_path: Path) -> Path:
-    """BACKUP_DIR, or `backups/` next to the database."""
-    configured = os.environ.get("BACKUP_DIR")
-    return Path(configured) if configured else database_path.parent / "backups"
 
 
 def backup_database(database_path: Path, backup_dir: Path, migration: int, now: datetime | None = None) -> Path:
@@ -80,3 +74,15 @@ def _list(backup_dir: Path) -> dict[Path, datetime]:
         if match := _NAME.match(path.name):
             found[path] = datetime.strptime(match[1], "%Y%m%dT%H%M%S%f").replace(tzinfo=timezone.utc)
     return found
+
+
+def main() -> None:
+    """Make a backup now: `python -m app.backup`."""
+    # Imported here, because migrations make backups too.
+    from .migrate import current_migration
+
+    print(backup_database(DATABASE_PATH, BACKUP_DIR, current_migration(DATABASE_PATH)))
+
+
+if __name__ == "__main__":
+    main()

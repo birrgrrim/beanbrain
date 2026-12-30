@@ -41,15 +41,8 @@ Thumbs.db
 # Planning (local only)
 PLAN.md
 
-# Uploaded avatars (user content)
-backend/avatars/
-
-# Deploy (local only)
-deploy.sh
-deploy/
-Caddyfile
-*.plist
-DEPLOY.md
+# Database, backups and uploads
+data/
 
 # Release artifacts
 release/

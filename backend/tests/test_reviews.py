@@ -58,7 +58,7 @@ def test_review_with_descriptors(client):
     coffee_id = _create_coffee(client)
     taster_id = _create_taster(client, "Kate")
     setup_id = _ensure_brew_setup(client)
-    descriptors = client.get("/descriptors").json()
+    descriptors = client.get("/descriptors/").json()
     chocolate_id = next(d["id"] for d in descriptors if d["name"] == "Chocolate")
 
     resp = client.put(f"/coffees/{coffee_id}/reviews/", json={

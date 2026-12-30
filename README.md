@@ -24,7 +24,7 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 ## Tech Stack
 
 - **Backend**: Python / FastAPI / SQLAlchemy / SQLite
-- **Frontend**: SvelteKit (adapter-node) / Tailwind CSS v4 / TypeScript
+- **Frontend**: SvelteKit (single-page app) / Tailwind CSS v4 / TypeScript
 - **Package manager**: uv (Python), npm (Node)
 - **Deploy**: launchd + Caddy reverse proxy (macOS)
 
@@ -42,47 +42,39 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 git clone https://github.com/birrgrrim/beanbrain.git
 cd beanbrain
 
-make setup-backend    # installs Python deps via uv
-make setup-frontend   # installs Node deps via npm
+make setup            # installs Python and Node dependencies
 ```
 
 ### Running
 
 ```bash
-make dev              # starts both backend + frontend
-
-# Or separately:
-make dev-backend      # API at http://localhost:8001
-make dev-frontend     # UI at http://localhost:5173
+make dev              # API on :42001, UI on http://localhost:42002
 ```
 
 ### Testing
 
 ```bash
-make test             # backend tests
+make check test       # lint, type check, backend tests
 ```
 
 ### Production Deploy
 
 ```bash
-make release          # builds tarball with pre-built frontend
-make prod-setup       # installs runtime deps only
-make prod-start       # starts backend + frontend
+make deploy HOST=name # installs the current commit on a server over SSH
 ```
 
-See the Makefile for `prod-stop` and `prod-backup` targets.
+See [deployment](docs/DEPLOY.md).
 
 ### Backups
 
-The backend copies its database once a day and before every migration to `backups/` next to the database, or to `BACKUP_DIR`. It keeps the 30 newest copies and the first one of every month.
+The backend copies its database once a day and before every migration to `data/backups/`. It keeps the 30 newest copies and the first one of every month.
 
-To restore one, stop the backend, replace the database file with the copy and start the backend again.
+To restore one, stop the backend and run `uv run python -m app.restore FILE` in `backend/`.
 
 ## API Documentation
 
 Once the backend is running:
-- Swagger UI: http://localhost:8001/docs
-- ReDoc: http://localhost:8001/redoc
+- Swagger UI: http://localhost:42001/api/docs
 
 ## Project Structure
 
@@ -90,7 +82,7 @@ Once the backend is running:
 beanbrain/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py        # FastAPI app with lifespan, CORS
+│   │   ├── main.py        # FastAPI app, serves the API and the UI
 │   │   ├── models.py      # SQLAlchemy models
 │   │   ├── schemas.py     # Pydantic schemas
 │   │   ├── database.py    # SQLite engine & session
@@ -109,7 +101,7 @@ beanbrain/
 │   │   └── routes/            # SvelteKit pages
 │   └── static/img/            # Hand-drawn illustrations
 ├── CLAUDE.md                  # AI assistant context
-├── Makefile                   # dev, test, release, prod targets
+├── Makefile                   # dev, check, test, build, deploy
 └── README.md
 ```
 

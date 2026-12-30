@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Daily database backups made by the backend, and one before every migration
 - Tests for migrations and backups, including a check that models and migrations agree
 
+### Changed
+- One process instead of two: the backend serves the built UI, the API moved under `/api`
+- Database, backups and avatars live in one data directory (`BEANBRAIN_DATA_DIR`), which replaces `DATABASE_URL`
+- Development ports are 42001 and 42002
+- Deployment scripts are part of the repository: releases, health check, automatic and manual rollback
+
 ### Fixed
 - Backend could not start with an empty database, because the baseline migration created no tables
 - Startup errors were hidden by the logging setup of Alembic

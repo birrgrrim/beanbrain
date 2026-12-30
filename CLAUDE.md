@@ -5,31 +5,36 @@ BeanBrain is a personal coffee tracking tool for managing coffee beans, grinder 
 
 ## Stack
 - **Backend**: Python 3.12+ / FastAPI / SQLAlchemy / SQLite
-- **Frontend**: SvelteKit (adapter-node) / Tailwind CSS v4 / TypeScript
+- **Frontend**: SvelteKit (adapter-static, single-page app) / Tailwind CSS v4 / TypeScript
 - **Package manager**: uv (Python), npm (Node)
-- **Deploy**: launchd + Caddy reverse proxy, `services` user
+- **Deploy**: one launchd daemon behind Caddy, `services` user, see `docs/DEPLOY.md`
 - **No Docker** — runs locally with `make dev`
 
 ## Running
 ```bash
-make setup-backend    # uv sync
-make setup-frontend   # npm install
-make dev              # starts both (backend :8001, frontend :5173)
-make test             # runs backend pytest
+make setup            # uv sync + npm ci
+make dev              # starts both (backend :42001, frontend :42002)
+make check test       # lint, type check, pytest
+make build            # the backend serves the result
 ```
 
-Dev ports: backend :8001, frontend :5173 (prod uses :8000/:3000 to avoid conflicts).
+Open :42002 while developing. Production is one process on :8001 that serves the API under `/api`, uploads under `/avatars` and the UI everywhere else (`app/spa.py`).
+
+Everything that must survive an update is in the data directory: `data/`, or `BEANBRAIN_DATA_DIR` (`app/config.py`).
 
 ## Project Structure
 ```
 backend/
   app/
-    main.py           # FastAPI app with lifespan, CORS (env-configurable)
+    main.py           # FastAPI app with lifespan, API under /api, UI
+    config.py         # Data and frontend directories
     models.py         # SQLAlchemy models (Coffee, Review, Equipment, etc.)
     schemas.py        # Pydantic request/response schemas
     migrate.py        # Applies migrations at startup
     backup.py         # Daily and pre-migration backups
-    database.py       # SQLite engine + session (DATABASE_URL env)
+    restore.py        # Replaces the database with a backup
+    spa.py            # Serves the built frontend
+    database.py       # SQLite engine + session 
     seed.py           # Initial data (descriptors, origins)
     routers/          # API endpoints (coffees, reviews, equipment, scrape, etc.)
     scrapers/         # Roastery scrapers (MadHeads implemented)
@@ -38,7 +43,7 @@ frontend/
   src/
     app.css           # Tailwind + custom theme (parchment colors)
     lib/
-      api.ts          # Typed API client (relative /api in prod, localhost in dev)
+      api.ts          # Typed API client (relative /api)
       i18n.ts         # EN/UA translations (~130 keys)
       lang.ts         # Language store (localStorage, SSR-safe)
       personStore.ts  # Active person store (localStorage, SSR-safe)
@@ -73,6 +78,7 @@ frontend/
   - mobile (<768px): single panel mode (sidebar OR detail)
 
 ## API Patterns
+All paths are under `/api`, documentation at `/api/docs`.
 - Coffees: `GET/POST /coffees/`, `GET/PUT/DELETE /coffees/{id}`, `POST /coffees/{id}/refresh`
 - Reviews: `PUT /coffees/{id}/reviews/` (upsert), `DELETE /coffees/{id}/reviews/{rid}`
 - Grinder settings: `POST/DELETE /coffees/{id}/settings/`
@@ -84,8 +90,8 @@ frontend/
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
 - **Auto-upgrade**: `app/migrate.py` runs migrations on backend startup, after backing up existing data
-- **Backups**: `app/backup.py` copies the database once a day and before migrations, with SQLite's backup API (never `cp` a live database). It keeps the 30 newest and the first of every month, whatever their age. They go to `backups/` next to the database, or to `BACKUP_DIR`
-- **Config**: `backend/alembic.ini` + `backend/migrations/env.py`, uses `DATABASE_URL` env var
+- **Backups**: `app/backup.py` copies the database once a day and before migrations, with SQLite's backup API (never `cp` a live database). It keeps the 30 newest and the first of every month, whatever their age. They go to `backups/` in the data directory
+- **Config**: `backend/alembic.ini` + `backend/migrations/env.py`, uses the database in the data directory
 - **Workflow**:
   ```bash
   cd backend
@@ -101,7 +107,7 @@ frontend/
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (95 tests), ruff linting
+- Backend: pytest with in-memory SQLite (103 tests), ruff linting
 - Frontend: svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`
@@ -114,7 +120,9 @@ frontend/
 - **Milestones**: group related issues into milestones for releases
 - **Releases**: semantic versioning, CHANGELOG.md updated with each release
 - **Version**: update `frontend/package.json`, `backend/pyproject.toml`, and `backend/app/__init__.py` on release
-- **PR merge**: user hand-tests the deployed result before merging — never auto-merge
+- **PR merge**: the user decides on every merge — never auto-merge. One topic per PR, one open at a time
+- **Deploy**: by the user, from `main` after the merge (`make deploy HOST=...` asks for a sudo password)
+- **Private details**: this repository is public. No databases, network addresses or other details of the owner's server
 
 ### Versioning strategy
 - **Schema-changing issues** (new/altered DB columns, migrations): each gets its own minor version bump (0.3.0 → 0.3.1 → 0.3.2)
