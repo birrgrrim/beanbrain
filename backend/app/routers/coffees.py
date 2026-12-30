@@ -53,10 +53,7 @@ def get_coffee(coffee_id: int, db: Session = Depends(get_db)):
 @router.get("/{coffee_id}/image", response_class=FileResponse)
 def get_image(coffee_id: int, db: Session = Depends(get_db)):
     """The photo of the bag, from a local copy if possible."""
-    return photo(get_or_404(db, Coffee, coffee_id, "Coffee not found").image_url)
-
-
-def photo(url: str | None):
+    url = get_or_404(db, Coffee, coffee_id, "Coffee not found").image_url
     if not url:
         raise HTTPException(status_code=404, detail="Coffee has no photo")
     path = local_image(url)

@@ -6,7 +6,9 @@
 	import Num from './Num.svelte';
 	import Ruler from './Ruler.svelte';
 
-	let { coffee, onfinish }: { coffee: Coffee; onfinish: () => void } = $props();
+	let { coffee, onfinish }: { coffee: Coffee; onfinish?: () => void } = $props();
+
+	const FROM = { country: 'sameCountry', region: 'sameRegion', all: 'otherCoffee' } as const;
 
 	const grinder = $derived(store.grinder);
 	const setup = $derived(store.setup);
@@ -109,7 +111,15 @@
 	</div>
 	{#if saved === null && tried === null}
 		<p class="hint">
-			{suggested ? t(suggested.origin ? 'startOrigin' : 'startAny', num(suggested.value)) : t('noGrind')}
+			{#if suggested}
+				{t(FROM[suggested.from])}:
+				{#each suggested.coffees.slice(0, 5) as { coffee: other, setting }, i (other.id)}{i ? ', ' : ''}<a
+						href="/coffees/{other.id}">{other.name}</a
+					>&nbsp;<b>{num(setting)}</b>{/each}.
+				{t('startWith', num(suggested.value))}
+			{:else}
+				{t('noGrind')}
+			{/if}
 		</p>
 	{/if}
 	<div class="acts">
@@ -128,7 +138,7 @@
 				<button onclick={() => move(-1)}>{t('sour')}</button>
 				<button onclick={() => move(1)}>{t('bitter')}</button>
 			{/if}
-			<button class="finish" onclick={onfinish}>{t('finished')}</button>
+			{#if onfinish}<button class="finish" onclick={onfinish}>{t('finished')}</button>{/if}
 		{/if}
 	</div>
 	{#if history.length > 1}
@@ -141,7 +151,7 @@
 	{/if}
 {:else}
 	<p class="hint">{t('needGear')} <a href="/settings">{t('settings')}</a></p>
-	<div class="acts"><button onclick={onfinish}>{t('finished')}</button></div>
+	{#if onfinish}<div class="acts"><button onclick={onfinish}>{t('finished')}</button></div>{/if}
 {/if}
 
 <style>

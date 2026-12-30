@@ -24,7 +24,6 @@ from .routers import (
     reviews,
     roasteries,
     scrape,
-    suggestions,
     tasters,
 )
 from .seed import seed_database, seed_descriptor_names, seed_origins
@@ -77,7 +76,6 @@ for module in (
     roasteries,
     tasters,
     scrape,
-    suggestions,
     avatars,
 ):
     api.include_router(module.router)

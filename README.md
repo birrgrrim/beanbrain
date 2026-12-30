@@ -9,10 +9,10 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 
 - **The grind first** — the open bag fills the screen with its grinder setting, made to be read on a phone beside the machine
 - **Adjusting** — too sour or too bitter moves the setting a little, and earlier settings stay in the history
-- **A place to start** — a new coffee gets the setting of others from the same country
-- **Ratings per person** — each person rates a bag when it is finished, and the list sorts by either taste
+- **A place to start** — for a new coffee it shows the settings of others from the same country or its neighbours
+- **Ratings per person** — each person rates a bag at any moment, and the list sorts by either taste
 - **Adding by link** — name, flavours, origin and a sharp photo come from the roastery's page (MadHeads for now)
-- **Claude** — over MCP it adds bags, saves grinds and ratings, and suggests what to buy next
+- **Claude** — over MCP it adds bags, saves grinds and ratings, and advises what to buy next from what the shop sells
 - **Any equipment** — several grinders and ways to brew, with separate settings. The choice is hidden while there is only one
 - **Ukrainian and English**, light and dark
 
@@ -68,7 +68,7 @@ BeanBrain is an MCP server at `/mcp`. The settings page shows the command that c
 claude mcp add --scope user --transport http beanbrain http://YOUR-ADDRESS/mcp
 ```
 
-Then say what happened: "we finished the Geisha, 9 from me, 8 from Kate, too sour. Opened the Coloreteada at 16.5". What Claude suggests to buy waits on the first page for your answer. It cannot delete coffee or ratings.
+Then say what happened: "we finished the Geisha, 9 from me, 8 from Kate, too sour. Opened the Coloreteada at 16.5". Or ask what to buy next. It cannot delete coffee or ratings.
 
 Like the site, this has no login. Keep both inside your home network.
 

@@ -10,10 +10,12 @@ const grinder = (step: number, range_max: number | null): Grinder => ({
 	range_max,
 	step
 });
+const COUNTRIES = ['', 'Colombia', 'Kenya', 'Ethiopia', 'Hawaii'];
 const coffee = (id: number, origin_id: number | null, ...settings: number[]) =>
 	({
 		id,
 		origin_id,
+		origin_ref: origin_id && { id: origin_id, name_en: COUNTRIES[origin_id], name_uk: '' },
 		grinder_settings: settings.map((setting, i) => ({ id: i, grinder_id: 1, brew_setup_id: 1, setting }))
 	}) as Coffee;
 
@@ -34,9 +36,16 @@ test('the last setting is current', () => {
 	expect(currentGrind(coffee(1, null, 18), 2, 1)).toBeNull();
 });
 
-test('suggests from the same country, then from everything', () => {
-	const all = [coffee(1, 1, 20), coffee(2, 1, 21), coffee(3, 2, 15), coffee(4, 2, 16), coffee(5, 3)];
-	expect(suggestGrind(coffee(9, 1), all, 1, 1)).toEqual({ value: 20, origin: true });
-	expect(suggestGrind(all[4], all, 1, 1)).toEqual({ value: 16, origin: false });
-	expect(suggestGrind(coffee(9, 1), all, 7, 1)).toBeNull();
+test('suggests from the same country, then from its neighbours, then from everything', () => {
+	const all = [coffee(1, 1, 21), coffee(2, 1, 20), coffee(3, 2, 15), coffee(4, 2, 16), coffee(5, 3)];
+	const suggest = (c: Coffee, grinder = 1) => {
+		const found = suggestGrind(c, all, grinder, 1);
+		return found && [found.from, found.value, found.coffees.map((k) => k.coffee.id)];
+	};
+	expect(suggest(coffee(9, 1))).toEqual(['country', 20, [2, 1]]);
+	expect(suggest(all[4])).toEqual(['region', 15, [3, 4]]);
+	expect(suggest(coffee(9, 4))).toEqual(['all', 16, [3, 4, 2, 1]]);
+	expect(suggest(coffee(9, null))).toEqual(['all', 16, [3, 4, 2, 1]]);
+	expect(suggest(all[0])).toEqual(['country', 20, [2]]);
+	expect(suggest(coffee(9, 1), 7)).toBeNull();
 });

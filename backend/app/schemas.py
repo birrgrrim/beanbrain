@@ -289,14 +289,3 @@ class ScrapeResult(BaseModel):
     flavor_descriptors: dict[str, list[str]] = {}
     name_i18n: dict[str, str] = {}
     roaster_comment: dict[str, str] = {}
-
-
-# --- Suggestion ---
-
-class SuggestionOut(BaseModel):
-    id: int
-    coffee: ScrapeResult
-    reason: str
-    created_at: datetime
-
-    model_config = {"from_attributes": True}

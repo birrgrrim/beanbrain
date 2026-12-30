@@ -168,15 +168,3 @@ class GrinderSetting(Base):
     coffee = relationship("Coffee", back_populates="grinder_settings")
     grinder = relationship("Grinder", back_populates="grinder_settings")
     brew_setup = relationship("BrewSetup", back_populates="grinder_settings")
-
-
-class Suggestion(Base):
-    """A coffee on sale that an assistant proposes to buy. It becomes a coffee when bought."""
-
-    __tablename__ = "suggestions"
-
-    id = Column(Integer, primary_key=True)
-    url = Column(String, nullable=False, unique=True)
-    coffee = Column(JSON, nullable=False)  # ScrapeResult
-    reason = Column(String, nullable=False)
-    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))

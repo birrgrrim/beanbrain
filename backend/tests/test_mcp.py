@@ -73,7 +73,6 @@ def assistant(client, monkeypatch):
 
     with (
         patch.object(mcp_server, "catalogue", AsyncMock(return_value=SHOP)),
-        patch.object(mcp_server, "scrape_url", scrape),
         patch("app.routers.coffees.scrape_url", scrape),
     ):
         yield Assistant(client)
@@ -141,23 +140,6 @@ def test_shop(assistant):
     assert [c["coffee_id"] for c in shop] == [coffee_id, None, None]
     new = assistant.call("shop_catalogue", roast="Filter", only_new=True)
     assert [c["name"] for c in new] == ["Two"]
-
-
-def test_suggestion_waits_for_the_owner(assistant, client):
-    assistant.call("suggest_coffee", url=SHOP[2].roastery_url, reason="Peach again")
-    assistant.call("suggest_coffee", url=SHOP[2].roastery_url, reason="Like the last one")
-    assert assistant.call("list_coffees") == []
-    [suggestion] = client.get("/suggestions/").json()
-    assert (suggestion["reason"], suggestion["coffee"]["name"]) == ("Like the last one", "Two")
-    coffee = client.post(f"/suggestions/{suggestion['id']}/bought").json()
-    assert (coffee["name"], coffee["in_stock"]) == ("Two", True)
-    assert client.get("/suggestions/").json() == []
-
-    one = assistant.call("suggest_coffee", url=SHOP[0].roastery_url, reason="Try")
-    assistant.call("withdraw_suggestion", suggestion_id=one["id"])
-    two = assistant.call("suggest_coffee", url=SHOP[0].roastery_url, reason="Try")
-    assert client.delete(f"/suggestions/{two['id']}").status_code == 204
-    assert assistant.call("list_suggestions") == []
 
 
 def test_other_web_pages_are_refused(assistant):

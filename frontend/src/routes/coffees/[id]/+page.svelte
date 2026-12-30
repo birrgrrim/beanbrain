@@ -3,21 +3,17 @@
 	import { page } from '$app/state';
 	import { api, type Review } from '#lib/api.ts';
 	import Bag from '#lib/components/Bag.svelte';
-	import Num from '#lib/components/Num.svelte';
+	import Dial from '#lib/components/Dial.svelte';
 	import RatingsForm from '#lib/components/RatingsForm.svelte';
 	import { coffeeStyle } from '#lib/flavours.ts';
-	import { currentGrind, grindHistory } from '#lib/grind.ts';
 	import { num, originName, roastName, t } from '#lib/i18n.svelte.ts';
-	import { change, equipmentName, openBag, rating, store, summary } from '#lib/store.svelte.ts';
+	import { change, openBag, rating, store, summary } from '#lib/store.svelte.ts';
 
 	const coffee = $derived(store.coffees.find((c) => c.id === Number(page.params.id)));
-	const grinder = $derived(store.grinder);
 	const setup = $derived(store.setup);
 	let editingRatings = $state(false);
 	let removing = $state(false);
 	let busy = $state(false);
-
-	const history = $derived(coffee ? grindHistory(coffee, grinder?.id, setup?.id) : []);
 
 	const facts = $derived.by(() => {
 		if (!coffee) return [];
@@ -72,14 +68,10 @@
 			<div>
 				<h1>{coffee.name}</h1>
 				<p>{summary(coffee)}</p>
-				<p class="n grind"><Num value={currentGrind(coffee, grinder?.id, setup?.id)} /></p>
-				{#if grinder}<p class="small">{equipmentName(grinder)}</p>{/if}
-				{#if history.length > 1}
-					<p class="small">{t('was')}: {history.slice(-6).map((s) => num(s.setting)).join(' → ')}</p>
-				{/if}
 			</div>
 			<div class="bag"><Bag {coffee} /></div>
-			<div class="acts">
+			<div class="wide">{#key coffee.id}<Dial {coffee} />{/key}</div>
+			<div class="acts wide state">
 				{#if coffee.opened_at}
 					<a class="button" href="/">{t('isOpen')}</a>
 				{:else if coffee.in_stock}
@@ -164,16 +156,12 @@
 		border-radius: 12px;
 		align-self: start;
 	}
-	.grind {
-		font-size: 92px;
-		white-space: nowrap;
-		margin-top: 12px;
-	}
-	.small {
-		font-size: 15px;
-	}
-	.top .acts {
+	.wide {
 		grid-column: 1/-1;
+	}
+	.state {
+		padding-top: 16px;
+		border-top: 1px solid #f9ede140;
 	}
 	.cols {
 		display: grid;

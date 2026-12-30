@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - MCP server at `/mcp`: Claude can add bags, open and finish them, save grinds and ratings, and read the catalogue of the shop
-- Suggestions of what to buy, made by Claude and shown on the first page
+- Rating the open bag from the first page, without finishing it
+- Setting the grind of any coffee on its page
 - New interface: the open bag with a large grind setting, bags at home, a list of all coffee, a page for each coffee
-- Opening and finishing a bag, history of grind settings, a suggested setting for new coffee
+- Opening and finishing a bag, history of grind settings, for new coffee the settings of others from the same country or its neighbours
 - Adding a coffee with one link. Buying the same one again does not make a second record
 - Undo after every change except deleting and updating from the site
 - Dark theme

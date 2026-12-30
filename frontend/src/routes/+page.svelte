@@ -3,15 +3,14 @@
 	import Dial from '#lib/components/Dial.svelte';
 	import Num from '#lib/components/Num.svelte';
 	import RatingsForm from '#lib/components/RatingsForm.svelte';
-	import Suggestions from '#lib/components/Suggestions.svelte';
 	import { coffeeStyle } from '#lib/flavours.ts';
 	import { currentGrind } from '#lib/grind.ts';
 	import { t } from '#lib/i18n.svelte.ts';
-	import { openBag, store, summary } from '#lib/store.svelte.ts';
+	import { openBag, rating as ratingOf, store, summary } from '#lib/store.svelte.ts';
 
 	const open = $derived(store.open);
 	const rest = $derived(store.home.filter((c) => c.id !== open?.id));
-	let finishing = $state(false);
+	let rating = $state<'now' | 'finish' | null>(null);
 </script>
 
 <svelte:head><title>{open ? `${open.name} · BeanBrain` : 'BeanBrain'}</title></svelte:head>
@@ -27,17 +26,25 @@
 			<a class="bag" href="/coffees/{open.id}" tabindex="-1" aria-hidden="true"><Bag coffee={open} /></a>
 			<div class="set">
 				{#key open.id}
-					{#if finishing}
+					{#if rating}
 						<h2>{t('howWas')}</h2>
 						<RatingsForm
 							coffee={open}
-							finish
-							done={t('done')}
-							cancel={t('notYet')}
-							onclose={() => (finishing = false)}
+							finish={rating === 'finish'}
+							done={t(rating === 'finish' ? 'done' : 'save')}
+							cancel={t(rating === 'finish' ? 'notYet' : 'cancel')}
+							onclose={() => (rating = null)}
 						/>
 					{:else}
-						<Dial coffee={open} onfinish={() => (finishing = true)} />
+						<Dial coffee={open} onfinish={() => (rating = 'finish')} />
+						<div class="given">
+							<p>
+								{#each store.tasters as { id, name } (id)}
+									<span>{name} <b>{ratingOf(open, id)?.rating ?? '–'}</b></span>
+								{/each}
+							</p>
+							<button onclick={() => (rating = 'now')}>{t('rateIt')}</button>
+						</div>
 					{/if}
 				{/key}
 			</div>
@@ -76,7 +83,6 @@
 			<div class="acts"><a class="button fill" href="/new">{t('addCoffee')}</a></div>
 		{/if}
 	</section>
-	<Suggestions />
 </div>
 
 <style>
@@ -104,6 +110,22 @@
 	}
 	.set h2 {
 		margin-top: 20px;
+	}
+	.given {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		margin-top: 16px;
+		padding-top: 16px;
+		border-top: 1px solid #f9ede140;
+	}
+	.given span {
+		display: inline-block;
+		margin-right: 14px;
+	}
+	.given b {
+		font-size: 20px;
 	}
 	.row {
 		display: grid;

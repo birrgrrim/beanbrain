@@ -1,4 +1,4 @@
-import { api, type BrewSetup, type Coffee, type Grinder, type Suggestion, type Taster } from './api.ts';
+import { api, type BrewSetup, type Coffee, type Grinder, type Taster } from './api.ts';
 import { flavoursOf } from './flavours.ts';
 import { flavourName, methodName, originName, t } from './i18n.svelte.ts';
 
@@ -10,7 +10,6 @@ class Store {
 	tasters = $state.raw<Taster[]>([]);
 	grinders = $state.raw<Grinder[]>([]);
 	setups = $state.raw<BrewSetup[]>([]);
-	suggestions = $state.raw<Suggestion[]>([]);
 	status = $state<'loading' | 'ready' | 'failed'>('loading');
 	#grinderId = $state(Number(localStorage.getItem(GRINDER)));
 	#setupId = $state(Number(localStorage.getItem(SETUP)));
@@ -36,12 +35,11 @@ class Store {
 
 	async load() {
 		try {
-			[this.coffees, this.tasters, this.grinders, this.setups, this.suggestions] = await Promise.all([
+			[this.coffees, this.tasters, this.grinders, this.setups] = await Promise.all([
 				api.coffees.list(),
 				api.tasters.list(),
 				api.grinders.list(),
-				api.setups.list(),
-				api.suggestions.list()
+				api.setups.list()
 			]);
 			this.tasters = [...this.tasters].sort((a, b) => a.id - b.id);
 			this.status = 'ready';

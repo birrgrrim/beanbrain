@@ -62,7 +62,7 @@ frontend/
 ```
 
 ## Key Design Decisions
-- **Reading on the phone comes first** — the app answers "what is the grind for this bag". Adding coffee is rare and moves to Claude over MCP
+- **Reading on the phone comes first** — on the site the owner looks up and sets the grind, and rates coffee during a break. Choosing and adding coffee is done with Claude over MCP
 - **One open bag** — `opened_at`, at most one coffee has it. `in_stock` means at home
 - **Grind history** — `grinder_settings` rows are never updated. The last one for a grinder and brew setup is current
 - **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
@@ -71,7 +71,7 @@ frontend/
 - **Photos** — cropped to the bag and resized from the original on first use, in `images/` of the data directory
 - **MadHeads scraper** — turns the SvelteKit data in the page into JSON (`page_data`), retry with exponential backoff. The first page of the site has the whole catalogue. The slug in a link picks the variant: weight, grind and roast
 - **Same coffee** — `catalog.find_coffee`: the same link, or the same photo and roast. Another roast is another coffee
-- **MCP** — what the owner tells is recorded directly, what the assistant recommends goes to `suggestions` and waits. No tool deletes coffee or ratings. No login, like the site: home network only
+- **MCP** — it records what the owner tells. Advice on what to buy stays in the chat, the site does not show it. No tool deletes coffee or ratings. No login, like the site: home network only
 
 ## Design Language
 - **Colour**: white or near-black page, espresso ground `#3b2319` for bags. The main flavour colours the grind number and the stripe in lists
@@ -89,7 +89,6 @@ All paths are under `/api`, documentation at `/api/docs`.
 - Roasteries: `GET/POST/PUT/DELETE /roasteries/`, `POST /roasteries/{id}/refresh`
 - Scrape: `GET /scrape/?url=...`
 - Bags: `POST /coffees/from-url`, `POST /coffees/{id}/open`, `POST /coffees/{id}/finish`, `GET /coffees/{id}/image`
-- Suggestions: `GET /suggestions/`, `POST /suggestions/{id}/bought`, `DELETE /suggestions/{id}`
 
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
@@ -111,7 +110,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (125 tests), ruff linting
+- Backend: pytest with in-memory SQLite (124 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`
