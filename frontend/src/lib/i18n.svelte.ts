@@ -1,6 +1,8 @@
 import type { Descriptor, Method, Origin } from './api.ts';
 
 const uk = {
+	dripbag: 'Дріп-пакет',
+	noGrindNeeded: 'Кава в дріп-пакеті вже змелена, помел не потрібен.',
 	cleaned: 'Почистив гріндер',
 	cleanedOn: 'Чистка {0}',
 	cleaningDay: 'Коли',
@@ -170,6 +172,8 @@ const uk = {
 export type Key = keyof typeof uk;
 
 const en: Record<Key, string> = {
+	dripbag: 'Drip bag',
+	noGrindNeeded: 'The coffee in a drip bag is already ground.',
 	cleaned: 'I cleaned the grinder',
 	cleanedOn: 'Cleaned on {0}',
 	cleaningDay: 'When',

@@ -2,19 +2,20 @@
 	import type { Coffee } from '#lib/api.ts';
 	import Card from '#lib/components/Card.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
-	import { opinions, rating, store, summary } from '#lib/store.svelte.ts';
-	import { GOOD, verdict } from '#lib/verdict.ts';
+	import { judged, store, summary } from '#lib/store.svelte.ts';
+	import { GOOD } from '#lib/verdict.ts';
 
 	let query = $state('');
 	/** A number is a person who likes it. */
 	let filter = $state<'' | 'all' | 'no' | number>('');
 
-	const best = (c: Coffee) => Math.max(0, ...opinions(c).map((o) => o.rating ?? 0));
+	const best = (c: Coffee) => Math.max(0, ...judged(c).flatMap((j) => j.opinions.map((o) => o.rating ?? 0)));
 	const fits = (c: Coffee) =>
 		filter === '' ||
 		(typeof filter === 'number'
-			? (rating(c, filter)?.rating ?? 0) >= GOOD
-			: verdict(opinions(c)).kind === filter);
+			? c.reviews.some((r) => r.taster_id === filter && r.rating >= GOOD)
+			: // Good in one way is worth buying, so all ways must be bad.
+				judged(c)[filter === 'no' ? 'every' : 'some']((j) => j.verdict.kind === filter));
 	const shown = $derived.by(() => {
 		const wanted = query.trim().toLowerCase();
 		return store.coffees

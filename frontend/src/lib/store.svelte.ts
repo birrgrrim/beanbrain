@@ -2,7 +2,7 @@ import { api, type BrewSetup, type Coffee, type Grinder, type Taster } from './a
 import { flavoursOf } from './flavours.ts';
 import { brews, ownGrind, shiftAt, suggestGrind, usualGrams, type Gear, type OwnGrind, type Suggestion } from './grind.ts';
 import { flavourName, methodName, originName, t } from './i18n.svelte.ts';
-import { verdict, type Opinion } from './verdict.ts';
+import { verdict, type Opinion, type Verdict } from './verdict.ts';
 
 const GRINDER = 'beanbrain-grinder';
 const SETUP = 'beanbrain-brew-setup';
@@ -73,7 +73,7 @@ class Store {
 
 	/** What to set on the grinder for this coffee. */
 	next(coffee: Coffee): Next | null {
-		if (!this.gear) return null;
+		if (!this.gear || !needsGrind(this.gear.setup)) return null;
 		const own = ownGrind(coffee, this.gear, this.#usual, this.coffees);
 		if (own?.reason === 'shifted' || own?.reason === 'stale') {
 			return { value: own.value, state: own.reason, own };
@@ -149,7 +149,10 @@ export async function change(
 export const equipmentName = (item: { manufacturer: string; model: string | null }) =>
 	[item.manufacturer, item.model].filter(Boolean).join(' ');
 export const setupName = (setup: BrewSetup) =>
-	`${methodName(setup.method_type)}, ${equipmentName(setup)}`;
+	[methodName(setup.method_type), equipmentName(setup)].filter(Boolean).join(', ');
+
+/** Drip bags are ground by the roastery. */
+export const needsGrind = (setup: BrewSetup) => setup.method_type !== 'dripbag';
 
 export const rating = (coffee: Coffee, taster: number, setup = store.setup?.id) =>
 	coffee.reviews.find((r) => r.taster_id === taster && r.brew_setup_id === setup);
@@ -160,17 +163,38 @@ export const summary = (coffee: Coffee) =>
 		.filter(Boolean)
 		.join(', ');
 
-export const opinions = (coffee: Coffee): Opinion[] =>
-	store.tasters.map(({ id, name }) => ({ name, rating: rating(coffee, id)?.rating ?? null }));
+export interface Judged {
+	/** The way to brew, if ratings were given for several. */
+	way: string | null;
+	opinions: Opinion[];
+	verdict: Verdict;
+}
 
-export function verdictText(coffee: Coffee): string {
-	const given = verdict(opinions(coffee));
-	if (given.kind !== 'some') {
-		const only = given.kind === 'all' && store.tasters.length === 1;
-		return t(only ? 'liked' : VERDICTS[given.kind]);
+/** What people think of a coffee, for each way to brew. It may be bad as an espresso and good in a drip bag. */
+export function judged(coffee: Coffee): Judged[] {
+	const rated = (setup: BrewSetup) => (c: Coffee) => c.reviews.some((r) => r.brew_setup_id === setup.id);
+	const used = store.setups.filter((setup) => store.coffees.some(rated(setup)));
+	const same = (setup: BrewSetup) => used.filter((s) => s.method_type === setup.method_type).length > 1;
+	const here = used.filter((setup) => rated(setup)(coffee));
+	return (here.length ? here : [null]).map((setup) => {
+		const opinions = store.tasters.map(({ id, name }) => ({
+			name,
+			rating: setup ? (rating(coffee, id, setup.id)?.rating ?? null) : null
+		}));
+		const way = !setup || used.length < 2 ? null : same(setup) ? setupName(setup) : methodName(setup.method_type);
+		return { way, opinions, verdict: verdict(opinions) };
+	});
+}
+
+export function verdictText({ way, verdict: given }: Judged): string {
+	let text: string;
+	if (given.kind === 'some') {
+		text = t('likedBy', given.likes.join(', '));
+		if (given.dislikes.length) text += `, ${t('butNot', given.dislikes.join(', '))}`;
+	} else {
+		text = t(given.kind === 'all' && store.tasters.length === 1 ? 'liked' : VERDICTS[given.kind]);
 	}
-	const likes = t('likedBy', given.likes.join(', '));
-	return given.dislikes.length ? `${likes}, ${t('butNot', given.dislikes.join(', '))}` : likes;
+	return way ? `${way}: ${text[0].toLowerCase()}${text.slice(1)}` : text;
 }
 const VERDICTS = { none: 'notRated', all: 'likedByAll', fine: 'fine', no: 'dontBuy' } as const;
 

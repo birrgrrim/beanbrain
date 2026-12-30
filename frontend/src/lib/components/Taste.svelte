@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Coffee } from '#lib/api.ts';
 	import Beans from './Beans.svelte';
+	import Gear from './Gear.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { rating, saveRating, store } from '#lib/store.svelte.ts';
 
@@ -10,6 +11,7 @@
 {#if !store.setup || !store.tasters.length}
 	<p class="who">{t(store.setup ? 'needPeople' : 'needGear')} <a href="/settings">{t('settings')}</a></p>
 {:else}
+	<div class="gear"><Gear only="method" /></div>
 	{#each store.tasters as { id, name } (id)}
 		{const given = $derived(rating(coffee, id))}
 		<div class="person">
@@ -32,6 +34,9 @@
 {/if}
 
 <style>
+	.gear:not(:empty) {
+		margin-top: 14px;
+	}
 	.who {
 		margin-top: 20px;
 		font-weight: 700;

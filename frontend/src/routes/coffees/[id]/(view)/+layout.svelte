@@ -4,7 +4,7 @@
 	import { api } from '#lib/api.ts';
 	import Bag from '#lib/components/Bag.svelte';
 	import { num, originName, roastName, t } from '#lib/i18n.svelte.ts';
-	import { change, openBag, rating, store, summary } from '#lib/store.svelte.ts';
+	import { change, openBag, store, summary } from '#lib/store.svelte.ts';
 
 	let { children } = $props();
 	const coffee = $derived(store.coffees.find((c) => c.id === Number(page.params.id)));
@@ -39,7 +39,7 @@
 	async function finish() {
 		if (!coffee) return;
 		const { id, name } = coffee;
-		const ask = store.tasters.some((person) => !rating(coffee, person.id));
+		const ask = store.tasters.some((person) => !coffee.reviews.some((r) => r.taster_id === person.id));
 		const done = await change(
 			() => api.coffees.finish(id),
 			t(ask ? 'saidDoneAsk' : 'saidDone', name),

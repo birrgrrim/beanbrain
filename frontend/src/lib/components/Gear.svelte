@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.svelte.ts';
-	import { equipmentName, setupName, store } from '#lib/store.svelte.ts';
+	import { equipmentName, needsGrind, setupName, store } from '#lib/store.svelte.ts';
 
-	let { onchange }: { onchange?: () => void } = $props();
+	/** `method` is for ratings, where the grinder does not matter. */
+	let { onchange, only }: { onchange?: () => void; only?: 'method' } = $props();
+	const grinders = $derived(
+		only !== 'method' && store.setup && needsGrind(store.setup) && store.grinders.length > 1
+	);
 </script>
 
 <!-- With one grinder and one way to brew there is nothing to choose. -->
-{#if store.gear && (store.grinders.length > 1 || store.setups.length > 1)}
+{#if store.gear && (grinders || store.setups.length > 1)}
 	{const { grinder, setup } = $derived(store.gear)}
 	<div>
-		{#if store.grinders.length > 1}
+		{#if grinders}
 			<button
 				aria-label={t('switchGrinder', equipmentName(grinder))}
 				onclick={() => {

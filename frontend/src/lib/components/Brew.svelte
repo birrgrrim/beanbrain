@@ -2,7 +2,7 @@
 	import { api, type Coffee } from '#lib/api.ts';
 	import { brews, clamp, cleaningsBefore, GOAL, TOLERANCE } from '#lib/grind.ts';
 	import { dayOf, num, t } from '#lib/i18n.svelte.ts';
-	import { change, store } from '#lib/store.svelte.ts';
+	import { change, needsGrind, store } from '#lib/store.svelte.ts';
 	import Collar from './Collar.svelte';
 	import Gear from './Gear.svelte';
 	import Num from './Num.svelte';
@@ -68,7 +68,9 @@
 
 {#if gear}
 	<div class="gear"><Gear onchange={reset} /></div>
-	{#if recording && value !== null}
+	{#if !needsGrind(gear.setup)}
+		<p class="lead">{t('noGrindNeeded')}</p>
+	{:else if recording && value !== null}
 		<ShotForm {coffee} {gear} {value} onclose={reset} />
 	{:else}
 		<div class="brew">

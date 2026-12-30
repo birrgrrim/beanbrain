@@ -70,7 +70,8 @@ frontend/
 - **Brews** — each `grinder_settings` row is one brew, with seconds from the first drop, grams and a note, and is never updated. A row without seconds is a setting that was only saved
 - **The next setting** — `ownGrind` in `grind.ts`: an espresso should take 25 ± 2 s, a larger number is coarser. Other methods have no goal. A coffee without brews gets a setting from similar ones
 - **Cleaning the grinder** — a `grinder_cleanings` row with a date and the shift of the scale. Old brews never change: `ownGrind` adds the shifts of later cleanings and shows the result with ≈. Without a typed shift, `shiftAt` takes it from coffees brewed before and after. Brews without a date are older than any cleaning
-- **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
+- **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value A coffee may be bad as an espresso and good in a drip bag, so Buying shows a verdict for each way (`judged`)
+- **Drip bags** — the `dripbag` method has no grind (`needsGrind`)
 - **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
 - **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
 - **Photos** — cropped to the bag and resized from the original on first use, in `images/` of the data directory

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Coffee } from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
-	import { rating, store, summary, verdictText } from '#lib/store.svelte.ts';
+	import { judged, needsGrind, rating, store, summary, verdictText } from '#lib/store.svelte.ts';
 	import Bag from './Bag.svelte';
 	import Num from './Num.svelte';
 
 	/** `brew` shows the grind, `buy` shows whether it was liked. */
 	let { coffee, mode }: { coffee: Coffee; mode: 'brew' | 'buy' } = $props();
+	const views = $derived(mode === 'buy' ? judged(coffee) : []);
 	const next = $derived(mode === 'brew' ? store.next(coffee) : null);
 </script>
 
@@ -17,17 +18,26 @@
 	<span class="photo"><Bag {coffee} /></span>
 	<span class={['text', mode === 'buy' && 'wide']}>
 		<h3>{coffee.name}</h3>
-		{#if mode === 'buy'}<b class="verdict">{verdictText(coffee)}</b>{/if}
+		{#each views as view (view.way)}<b class="verdict">{verdictText(view)}</b>{/each}
 		<span class="mute">{summary(coffee)}</span>
 		{#if mode === 'buy' && coffee.in_stock}<span class="home">{t('atHome')}</span>{/if}
 	</span>
-	{#if mode === 'brew'}<span class="n">{#if next?.state === 'shifted'}≈{/if}<Num value={next?.value ?? null} />{#if next?.state}<i>{t(next.state)}</i>{/if}</span>{/if}
+	{#if mode === 'brew' && store.setup && needsGrind(store.setup)}<span class="n">{#if next?.state === 'shifted'}≈{/if}<Num value={next?.value ?? null} />{#if next?.state}<i>{t(next.state)}</i>{/if}</span>{/if}
 	<span class="foot">
-		<span>
-			{#each store.tasters as { id, name } (id)}
-				<span class="who">{name} <b>{rating(coffee, id)?.rating ?? '–'}</b></span>
-			{/each}
-		</span>
+		{#each views as { way, opinions } (way)}
+			<span>
+				{#if way}<span class="who">{way}:</span>{/if}
+				{#each opinions as { name, rating } (name)}
+					<span class="who">{name} <b>{rating ?? '–'}</b></span>
+				{/each}
+			</span>
+		{:else}
+			<span>
+				{#each store.tasters as { id, name } (id)}
+					<span class="who">{name} <b>{rating(coffee, id)?.rating ?? '–'}</b></span>
+				{/each}
+			</span>
+		{/each}
 	</span>
 </a>
 

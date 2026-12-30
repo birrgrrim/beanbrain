@@ -54,6 +54,7 @@ and what each person thought of it.
 - Cleaning the grinder moves its scale. Settings from before a cleaning, and those without a date, do
   not fit any more: add the shift of every later cleaning, from list_equipment, and say that it is an
   estimate. If the shift is empty, compare a coffee that was dialled in both before and after.
+- A dripbag is ground by the roastery, so it has ratings but no grind.
 - Several bags may be open at once.
 - To recommend coffee, compare the ratings of each person, their tastes differ, with
   shop_catalogue. Answer in the chat with one to three and the reasons. Add a coffee only when the
@@ -159,7 +160,9 @@ def _diary() -> Iterator[Session]:
 
 def _name(item: Grinder | BrewSetup) -> str:
     name = " ".join(filter(None, (item.manufacturer, item.model)))
-    return f"{item.method_type}: {name}" if isinstance(item, BrewSetup) else name
+    if isinstance(item, BrewSetup):
+        return f"{item.method_type}: {name}" if name else item.method_type
+    return name
 
 
 def _pick(items: list[Any], wanted: str | None, what: str, name=_name) -> Any:

@@ -119,7 +119,7 @@ class GrinderOut(BaseModel):
 # --- Brew Setup ---
 
 class BrewSetupCreate(BaseModel):
-    method_type: Literal["espresso", "pourover", "aeropress", "frenchpress", "moka", "cezve"]
+    method_type: Literal["espresso", "pourover", "aeropress", "frenchpress", "moka", "cezve", "dripbag"]
     manufacturer: str
     model: str | None = None
     basket_grams: int | None = None

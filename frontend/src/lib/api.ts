@@ -32,7 +32,7 @@ export interface Grinder {
 	step: number;
 	cleanings: Cleaning[];
 }
-export const METHODS = ['espresso', 'pourover', 'aeropress', 'frenchpress', 'moka', 'cezve'] as const;
+export const METHODS = ['espresso', 'pourover', 'aeropress', 'frenchpress', 'moka', 'cezve', 'dripbag'] as const;
 export type Method = (typeof METHODS)[number];
 export interface BrewSetup {
 	id: number;

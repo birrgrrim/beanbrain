@@ -3,7 +3,7 @@
 	import { api, type Coffee, type CoffeeInput } from '#lib/api.ts';
 	import CoffeeForm from '#lib/components/CoffeeForm.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
-	import { store, toast, verdictText } from '#lib/store.svelte.ts';
+	import { judged, store, toast, verdictText } from '#lib/store.svelte.ts';
 
 	let url = $state('');
 	let searching = $state(false);
@@ -14,7 +14,7 @@
 		// Bought before: remind whether it was liked.
 		toast.say(
 			coffee.reviews.length
-				? t('saidHadBefore', coffee.name, verdictText(coffee))
+				? t('saidHadBefore', coffee.name, judged(coffee).map(verdictText).join('. '))
 				: t('saidHome', coffee.name)
 		);
 		await goto(`/coffees/${coffee.id}`);
