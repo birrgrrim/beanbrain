@@ -192,13 +192,15 @@ export function verdictText({ way, verdict: given }: Judged): string {
 		text = t('likedBy', given.likes.join(', '));
 		if (given.dislikes.length) text += `, ${t('butNot', given.dislikes.join(', '))}`;
 	} else {
-		text = t(given.kind === 'all' && store.tasters.length === 1 ? 'liked' : VERDICTS[given.kind]);
+		text = given.kind === 'all' ? likedByAll() : t(VERDICTS[given.kind]);
 	}
 	if (!way) return text;
 	// A name keeps its capital letter.
 	return `${way}: ${given.kind === 'some' ? text : text[0].toLowerCase() + text.slice(1)}`;
 }
-const VERDICTS = { none: 'notRated', all: 'likedByAll', fine: 'fine', no: 'dontBuy' } as const;
+/** One person, two or a whole family. */
+export const likedByAll = () => t((['liked', 'likedByBoth'] as const)[store.tasters.length - 1] ?? 'likedByAll');
+const VERDICTS = { none: 'notRated', fine: 'fine', no: 'dontBuy' } as const;
 
 /** Saves what one person thinks. Without a value the rating is removed. */
 export function saveRating(
