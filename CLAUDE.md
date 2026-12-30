@@ -35,6 +35,7 @@ backend/
     catalog.py        # Coffees, origins and flavours from a scraped page
     mcp_server.py     # MCP endpoint at /mcp, calls the router functions
     images.py         # Local copies of photos, only from known hosts
+    backup_key.py     # Creates the key for encrypted copies
     restore.py        # Replaces the database with a backup
     spa.py            # Serves the built frontend
     database.py       # SQLite engine + session 
@@ -93,7 +94,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
 - **Auto-upgrade**: `app/migrate.py` runs migrations on backend startup, after backing up existing data
-- **Backups**: `app/backup.py` copies the database once a day and before migrations, with SQLite's backup API (never `cp` a live database). It keeps the 30 newest and the first of every month, whatever their age. They go to `backups/` in the data directory
+- **Backups**: `app/backup.py` copies the database once a day and before migrations, with SQLite's backup API (never `cp` a live database). It keeps the 30 newest and the first of every month, whatever their age. They go to `backups/` in the data directory. If `backup-key.pub` is there, the newest is encrypted into `BEANBRAIN_OFFSITE_DIR`, and `deploy/offsite-copy.sh` carries it to iCloud Drive as another user
 - **Config**: `backend/alembic.ini` + `backend/migrations/env.py`, uses the database in the data directory
 - **Workflow**:
   ```bash
@@ -110,7 +111,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (124 tests), ruff linting
+- Backend: pytest with in-memory SQLite (128 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`

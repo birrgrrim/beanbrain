@@ -74,7 +74,7 @@ Like the site, this has no login. Keep both inside your home network.
 
 ### Backups
 
-The backend copies its database once a day and before every migration to `data/backups/`. It keeps the 30 newest copies and the first one of every month.
+The backend copies its database once a day and before every migration to `data/backups/`. It keeps the 30 newest copies and the first one of every month. It can also encrypt the newest one and copy it to another place, see [docs/DEPLOY.md](docs/DEPLOY.md#backups).
 
 To restore one, stop the backend and run `uv run python -m app.restore FILE` in `backend/`.
 

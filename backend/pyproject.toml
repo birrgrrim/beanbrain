@@ -13,6 +13,7 @@ dependencies = [
     "pillow>=12.1.1",
     "python-multipart>=0.0.22",
     "mcp>=2.4.1",
+    "pyrage>=1.4.0",
 ]
 
 [dependency-groups]

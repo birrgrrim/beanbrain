@@ -6,6 +6,7 @@
 	import '../app.css';
 
 	import { page } from '$app/state';
+	import { api } from '#lib/api.ts';
 	import Logo from '#lib/components/Logo.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
 	import { store, toast } from '#lib/store.svelte.ts';
@@ -17,6 +18,14 @@
 	$effect(() => {
 		document.documentElement.lang = i18n.language;
 	});
+
+	let stale = $state(false);
+	const checkBackups = () =>
+		api.backups().then(
+			(status) => (stale = status.stale),
+			() => {}
+		);
+	checkBackups();
 
 	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 
@@ -35,7 +44,9 @@
 <!-- The phone keeps the page open for days, and the other person may have changed something. -->
 <svelte:document
 	onvisibilitychange={() => {
-		if (document.visibilityState === 'visible') store.load();
+		if (document.visibilityState !== 'visible') return;
+		store.load();
+		checkBackups();
 	}}
 />
 
@@ -67,7 +78,10 @@
 </main>
 
 <footer>
-	<div class="w mute"><a href="/settings">{t('settings')}</a></div>
+	<div class="w mute">
+		{#if stale}<p role="alert">{t('backupStale')}</p>{/if}
+		<a href="/settings">{t('settings')}</a>
+	</div>
 </footer>
 
 <div class={['toast', toast.text && 'shown']} role="status">

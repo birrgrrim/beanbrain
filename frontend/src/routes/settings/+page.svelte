@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, METHODS, type BrewSetup, type Grinder, type Taster } from '#lib/api.ts';
+	import { api, METHODS, type Backups, type BrewSetup, type Grinder, type Taster } from '#lib/api.ts';
 	import Records from '#lib/components/Records.svelte';
 	import { i18n, methodName, t } from '#lib/i18n.svelte.ts';
 	import { equipmentName, setupName, store, toast } from '#lib/store.svelte.ts';
@@ -9,6 +9,16 @@
 		(answer) => (version = answer.version),
 		() => {}
 	);
+
+	let backups = $state.raw<Backups>();
+	api.backups().then(
+		(answer) => (backups = answer),
+		() => {}
+	);
+	const when = (moment: string | null) =>
+		moment
+			? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(moment))
+			: t('never');
 
 	const command = `claude mcp add --scope user --transport http beanbrain ${location.origin}/mcp`;
 	let commandLine = $state<HTMLElement>();
@@ -117,6 +127,14 @@
 		<p class="mute">{t('claudeHome')}</p>
 		<div class="acts"><button onclick={copy}>{t('copy')}</button></div>
 	</section>
+
+	{#if backups}
+		<section>
+			<h2>{t('backups')}</h2>
+			<p class="hint">{t('lastBackup', when(backups.last))}</p>
+			{#if backups.offsite_expected}<p>{t('lastOffsite', when(backups.last_offsite))}</p>{/if}
+		</section>
+	{/if}
 
 	{#if version}<section class="mute">BeanBrain {version}</section>{/if}
 </div>

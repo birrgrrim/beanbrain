@@ -12,6 +12,8 @@ UV="$(command -v uv || echo /opt/homebrew/bin/uv)"
 
 install -d -o "$SERVICE_USER" -g staff -m 755 "$ROOT" "$ROOT/releases" "$ROOT/logs"
 install -d -o "$SERVICE_USER" -g staff -m 755 "$ROOT/data"
+# Whoever copies backups away leaves a note here.
+install -d -o "$SERVICE_USER" -g staff -m 775 "$ROOT/offsite"
 cd "$ROOT"
 
 previous="$(basename "$(readlink current || true)")"

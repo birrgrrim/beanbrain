@@ -72,6 +72,13 @@ export interface Coffee {
 	reviews: Review[];
 	grinder_settings: GrindSetting[];
 }
+export interface Backups {
+	last: string | null;
+	last_offsite: string | null;
+	offsite_expected: boolean;
+	stale: boolean;
+}
+
 export type CoffeeInput = Partial<
 	Pick<
 		Coffee,
@@ -138,5 +145,6 @@ export const api = {
 	setups: records<BrewSetup>('/brew-setups/'),
 	roasteries: records<Roastery>('/roasteries/'),
 	origins: { list: list<Origin>('/origins/') },
+	backups: () => request<Backups>('GET', '/backups'),
 	version: () => request<{ version: string }>('GET', '/health')
 };

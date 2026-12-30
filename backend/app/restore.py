@@ -5,8 +5,12 @@ Stop the server first. The current data is backed up before it is replaced.
 
 import sqlite3
 import sys
+import tempfile
 from contextlib import closing
+from getpass import getpass
 from pathlib import Path
+
+import pyrage
 
 from .backup import backup_database
 from .config import BACKUP_DIR, DATABASE_PATH
@@ -38,11 +42,26 @@ def check_backup(path: Path) -> None:
         raise ValueError(f"{path} is damaged: {result}")
 
 
+def decrypt_backup(path: Path, secret_key: str, target: Path) -> None:
+    try:
+        identity = pyrage.x25519.Identity.from_str(secret_key.strip())
+        content = pyrage.decrypt(path.read_bytes(), [identity])
+    except (pyrage.IdentityError, pyrage.DecryptError) as error:
+        raise ValueError(f"Cannot decrypt {path}: {error}") from error
+    target.write_bytes(content)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit("Usage: python -m app.restore FILE")
+    source = Path(sys.argv[1])
     try:
-        replaced = restore_database(Path(sys.argv[1]), DATABASE_PATH, BACKUP_DIR)
+        with tempfile.TemporaryDirectory() as directory:
+            if source.suffix == ".age":
+                decrypted = Path(directory) / "backup.db"
+                decrypt_backup(source, getpass("Secret key: "), decrypted)
+                source = decrypted
+            replaced = restore_database(source, DATABASE_PATH, BACKUP_DIR)
     except (ValueError, OSError) as error:
         sys.exit(str(error))
     print("Restored." + (f" The previous data is in {replaced}" if replaced else ""))
