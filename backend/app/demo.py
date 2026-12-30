@@ -70,7 +70,7 @@ BAGS = [
         "Red Tractor", 1, "Colombia", "Thermal shock", ["Strawberry", "Pineapple", "Caramel"], (8, 7, 3), 610,
         ("field", "#f2b441", "#b8342c", "#3a5a40"), (8, None),
         (("Strawberry jam", "Полуничне варення"), None),
-        (Brew(2, 14, 18, note=("Sour", "Кисло")), Brew(0.2, 14.8, 21)),
+        (Brew(2, 15.6, 17, note=("Sour", "Кисло")), Brew(0.2, 15, 21)),
         at_home=True, opened=2,
     ),
     Bag(
