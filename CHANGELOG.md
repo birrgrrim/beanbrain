@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Ukrainian names of flavours. Flavours that the roastery uses and BeanBrain did not know are added
 - Local copies of photos of bags, made from the originals
 - Daily database backups made by the backend, and one before every migration
+- Encrypted copies of backups in a synced folder, such as iCloud Drive, and a warning when backups stop
 - Tests for migrations and backups, including a check that models and migrations agree
 
 ### Changed

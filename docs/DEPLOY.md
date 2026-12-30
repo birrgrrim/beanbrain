@@ -7,6 +7,7 @@ BeanBrain runs on a Mac as one launchd daemon under a service user without a log
 ├── current -> releases/<name>
 ├── releases/       # code, built UI and a Python environment for each release
 ├── data/           # database, backups and uploaded avatars
+├── offsite/        # encrypted backups, waiting to be copied away
 ├── python/         # Python managed by uv
 └── logs/
 ```
@@ -62,7 +63,32 @@ An older release cannot open a newer schema. The number of the last migration is
 
 Once a day and before every update and migration, to `data/backups/`. The 30 newest are kept, and the first one of every month.
 
-To restore one, on the server:
+### Copies on another machine
+
+Backups on the same disk do not survive the disk. With a key, the newest one is also encrypted with [age](https://age-encryption.org) and copied to a synced folder. The settings page shows the age of both, and every page warns when either is older than 48 hours. Photos of coffee and uploaded avatars are not included.
+
+1. Create a key, and save the secret half in a password manager. It is shown once, and without it the copies are useless.
+
+   ```bash
+   cd /Users/services/beanbrain/current/backend
+   sudo -u services env BEANBRAIN_DATA_DIR=/Users/services/beanbrain/data .venv/bin/python -m app.backup_key
+   ```
+
+   To use a key that another application already has, put its public half into `data/backup-key.pub` instead.
+
+2. As the user who owns the synced folder, without sudo. The default is iCloud Drive.
+
+   ```bash
+   /Users/services/beanbrain/current/deploy/install-offsite.sh [FOLDER]
+   ```
+
+   macOS may ask to let `bash` use iCloud Drive. This works only while that user is logged in on the screen of the server; locking the screen is fine.
+
+The server encrypts, and the job copies, every 30 minutes, so the first copy may take an hour.
+
+### Restoring
+
+On the server:
 
 ```bash
 sudo launchctl bootout system/com.beanbrain.server
@@ -71,4 +97,4 @@ sudo -u services env BEANBRAIN_DATA_DIR=/Users/services/beanbrain/data .venv/bin
 sudo launchctl bootstrap system /Library/LaunchDaemons/com.beanbrain.server.plist
 ```
 
-The data being replaced is backed up first.
+For an `.age` file it asks for the secret key. The data being replaced is backed up first.

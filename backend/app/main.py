@@ -8,8 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 
 from . import __version__
-from .backup import keep_backed_up
-from .config import AVATAR_DIR, BACKUP_DIR, DATA_DIR, DATABASE_PATH, FRONTEND_DIR
+from .backup import BackupStatus, backup_status, keep_backed_up
+from .config import AVATAR_DIR, BACKUP_DIR, BACKUP_KEY_PATH, DATA_DIR, DATABASE_PATH, FRONTEND_DIR, OFFSITE_DIR
 from .database import SessionLocal
 from .mcp_server import handle_mcp, running_mcp
 from .migrate import upgrade_database
@@ -84,6 +84,11 @@ for module in (
 @api.get("/health")
 def health():
     return {"status": "ok", "version": __version__}
+
+
+@api.get("/backups")
+def backups() -> BackupStatus:
+    return backup_status(BACKUP_DIR, OFFSITE_DIR, BACKUP_KEY_PATH)
 
 
 app.include_router(api)

@@ -10,5 +10,9 @@ FRONTEND_DIR = Path(os.environ.get("BEANBRAIN_FRONTEND_DIR", ROOT / "frontend" /
 
 DATABASE_PATH = DATA_DIR / "beanbrain.db"
 BACKUP_DIR = DATA_DIR / "backups"
+# The public key that copies for elsewhere are encrypted for. Without it none are made.
+BACKUP_KEY_PATH = DATA_DIR / "backup-key.pub"
+# Where these copies wait to be carried off the machine.
+OFFSITE_DIR = Path(os.environ.get("BEANBRAIN_OFFSITE_DIR", DATA_DIR / "offsite")).resolve()
 AVATAR_DIR = DATA_DIR / "avatars"
 IMAGE_DIR = DATA_DIR / "images"

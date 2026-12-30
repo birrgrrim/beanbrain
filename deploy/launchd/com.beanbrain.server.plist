@@ -23,6 +23,8 @@
 		<string>/Users/services/beanbrain</string>
 		<key>BEANBRAIN_DATA_DIR</key>
 		<string>/Users/services/beanbrain/data</string>
+		<key>BEANBRAIN_OFFSITE_DIR</key>
+		<string>/Users/services/beanbrain/offsite</string>
 	</dict>
 	<key>RunAtLoad</key>
 	<true/>

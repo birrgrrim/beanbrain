@@ -119,7 +119,12 @@ const uk = {
 	claudeHint: 'Claude може додавати каву, записувати помел і оцінки та порадити в чаті, що купити. Виконай цю команду на комп’ютері, де є Claude Code:',
 	copy: 'Скопіювати',
 	copied: 'Скопійовано',
-	claudeHome: 'Працює лише вдома, у цій самій мережі.'
+	claudeHome: 'Працює лише вдома, у цій самій мережі.',
+	backups: 'Резервні копії',
+	lastBackup: 'На сервері: {0}',
+	lastOffsite: 'За його межами: {0}',
+	never: 'ще немає',
+	backupStale: 'Немає свіжої резервної копії. Подробиці в налаштуваннях.'
 };
 export type Key = keyof typeof uk;
 
@@ -242,7 +247,12 @@ const en: Record<Key, string> = {
 	claudeHint: 'Claude can add coffee, save grinds and ratings, and advise in the chat what to buy. Run this command on a computer with Claude Code:',
 	copy: 'Copy',
 	copied: 'Copied',
-	claudeHome: 'It works only at home, in the same network.'
+	claudeHome: 'It works only at home, in the same network.',
+	backups: 'Backups',
+	lastBackup: 'On the server: {0}',
+	lastOffsite: 'Away from it: {0}',
+	never: 'none yet',
+	backupStale: 'There is no recent backup. See the settings.'
 };
 
 export type Language = 'uk' | 'en';
