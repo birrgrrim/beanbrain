@@ -2,7 +2,6 @@
 	import type { Coffee } from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { rating, store, summary, verdictText } from '#lib/store.svelte.ts';
-	import Beans from './Beans.svelte';
 	import Bag from './Bag.svelte';
 	import Num from './Num.svelte';
 
@@ -26,8 +25,7 @@
 	<span class="foot">
 		<span>
 			{#each store.tasters as { id, name } (id)}
-				{const given = $derived(rating(coffee, id)?.rating ?? null)}
-				<span class="who">{name} <Beans value={given} {name} /></span>
+				<span class="who">{name} <b>{rating(coffee, id)?.rating ?? '–'}</b></span>
 			{/each}
 		</span>
 	</span>

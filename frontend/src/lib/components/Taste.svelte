@@ -12,11 +12,11 @@
 {:else}
 	{#each store.tasters as { id, name } (id)}
 		{const given = $derived(rating(coffee, id))}
-		<p class="who">{name}</p>
-		<div class="rate">
-			<Beans value={given?.rating ?? null} {name} onrate={(value) => saveRating(coffee, id, value)} />
+		<div class="person">
+			<p class="who">{name}</p>
 			<b class="n">{given?.rating ?? '–'}</b>
 		</div>
+		<Beans value={given?.rating ?? null} {name} onrate={(value) => saveRating(coffee, id, value)} />
 		{#if given}
 			<input
 				value={given.comment ?? ''}
@@ -36,20 +36,25 @@
 		margin-top: 20px;
 		font-weight: 700;
 	}
-	.rate {
+	.person {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		justify-content: space-between;
-		gap: 12px;
-		margin-block: 6px 10px;
-		max-width: 400px;
+		margin-top: 22px;
 	}
-	.rate .n {
-		min-width: 1.1em;
+	.person .who {
+		margin: 0;
+	}
+	.person .n {
 		font-size: 44px;
-		text-align: right;
+		line-height: 1;
 	}
+	.person,
+	.person + :global(div),
 	input {
 		max-width: 400px;
+	}
+	input {
+		margin-top: 4px;
 	}
 </style>
