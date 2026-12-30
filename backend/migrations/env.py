@@ -10,12 +10,12 @@ from app import models  # noqa: F401 — ensure all models are registered
 
 config = context.config
 
-if config.config_file_name is not None:
+# Set when the app runs the migrations. It has its own logging, which fileConfig would silence.
+db_url = config.attributes.get("database_url")
+if db_url is None:
     fileConfig(config.config_file_name)
-
-# Use DATABASE_URL from env, fallback to local SQLite
-db_url = os.environ.get("DATABASE_URL", "sqlite:///./beanbrain.db")
-config.set_main_option("sqlalchemy.url", db_url)
+    db_url = os.environ.get("DATABASE_URL", "sqlite:///./beanbrain.db")
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

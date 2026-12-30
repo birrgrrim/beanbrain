@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Daily database backups made by the backend, and one before every migration
+- Tests for migrations and backups, including a check that models and migrations agree
+
+### Fixed
+- Backend could not start with an empty database, because the baseline migration created no tables
+- Startup errors were hidden by the logging setup of Alembic
+- Old backups are thinned out by count, so a long pause no longer deletes all of them
+
 ## [0.3.4] - 2026-03-22
 
 ### Added

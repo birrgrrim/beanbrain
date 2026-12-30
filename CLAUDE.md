@@ -27,6 +27,8 @@ backend/
     main.py           # FastAPI app with lifespan, CORS (env-configurable)
     models.py         # SQLAlchemy models (Coffee, Review, Equipment, etc.)
     schemas.py        # Pydantic request/response schemas
+    migrate.py        # Applies migrations at startup
+    backup.py         # Daily and pre-migration backups
     database.py       # SQLite engine + session (DATABASE_URL env)
     seed.py           # Initial data (descriptors, origins)
     routers/          # API endpoints (coffees, reviews, equipment, scrape, etc.)
@@ -81,7 +83,8 @@ frontend/
 
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
-- **Auto-upgrade**: migrations run automatically on backend startup (lifespan)
+- **Auto-upgrade**: `app/migrate.py` runs migrations on backend startup, after backing up existing data
+- **Backups**: `app/backup.py` copies the database once a day and before migrations, with SQLite's backup API (never `cp` a live database). It keeps the 30 newest and the first of every month, whatever their age. They go to `backups/` next to the database, or to `BACKUP_DIR`
 - **Config**: `backend/alembic.ini` + `backend/migrations/env.py`, uses `DATABASE_URL` env var
 - **Workflow**:
   ```bash
@@ -94,10 +97,11 @@ frontend/
   uv run alembic current
   ```
 - **Tests**: use `TESTING=1` env var (skips migrations + seed in lifespan), create tables via `Base.metadata.create_all` directly
-- **Baseline**: first migration (`3817fe24fdf7`) is a no-op — existing DBs stamped with `alembic stamp head`
+- **Baseline**: first migration (`3817fe24fdf7`) creates the original schema, or leaves it alone if the tables exist
+- **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (88 tests), ruff linting
+- Backend: pytest with in-memory SQLite (95 tests), ruff linting
 - Frontend: svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`
@@ -115,7 +119,7 @@ frontend/
 ### Versioning strategy
 - **Schema-changing issues** (new/altered DB columns, migrations): each gets its own minor version bump (0.3.0 → 0.3.1 → 0.3.2)
 - **Non-schema issues** (design, bug fixes, infra): group many into one milestone with a minor bump
-- **Backup filenames**: include both release version and migration number (`beanbrain-0.3.1-m003-2026-03-21.db`) so schema state is always visible
+- **Backup filenames**: include both release version and migration number (`beanbrain-0.3.1-m003-20260321T010000000000Z.db`, time in UTC) so schema state is always visible
 - **Version bump** happens once per milestone — after the last schema-changing issue merges
 
 ### Branching strategy
