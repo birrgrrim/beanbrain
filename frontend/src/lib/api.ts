@@ -18,6 +18,11 @@ export interface Roastery {
 	id: number;
 	name: string;
 }
+export interface Cleaning {
+	id: number;
+	cleaned_at: string;
+	shift: number | null;
+}
 export interface Grinder {
 	id: number;
 	manufacturer: string;
@@ -25,6 +30,7 @@ export interface Grinder {
 	range_min: number;
 	range_max: number | null;
 	step: number;
+	cleanings: Cleaning[];
 }
 export const METHODS = ['espresso', 'pourover', 'aeropress', 'frenchpress', 'moka', 'cezve'] as const;
 export type Method = (typeof METHODS)[number];
@@ -135,7 +141,7 @@ export const api = {
 		refresh: (id: number) => request<Coffee>('POST', `/coffees/${id}/refresh`),
 		open: (id: number) => request<Coffee>('POST', `/coffees/${id}/open`),
 		finish: (id: number) => request<Coffee>('POST', `/coffees/${id}/finish`),
-		addGrind: (id: number, data: Omit<GrindSetting, 'id' | 'created_at'>) =>
+		addGrind: (id: number, data: Omit<GrindSetting, 'id' | 'created_at'> & Partial<GrindSetting>) =>
 			request<GrindSetting>('POST', `/coffees/${id}/settings/`, data),
 		removeGrind: (id: number, setting: number) =>
 			request<void>('DELETE', `/coffees/${id}/settings/${setting}`),
@@ -145,7 +151,13 @@ export const api = {
 			request<void>('DELETE', `/coffees/${id}/reviews/${review}`)
 	},
 	tasters: records<Taster>('/tasters/'),
-	grinders: records<Grinder>('/grinders/'),
+	grinders: {
+		...records<Grinder>('/grinders/'),
+		clean: (id: number, data: Partial<Cleaning>) =>
+			request<Cleaning>('POST', `/grinders/${id}/cleanings`, data),
+		removeCleaning: (id: number, cleaning: number) =>
+			request<void>('DELETE', `/grinders/${id}/cleanings/${cleaning}`)
+	},
 	setups: records<BrewSetup>('/brew-setups/'),
 	roasteries: records<Roastery>('/roasteries/'),
 	origins: { list: list<Origin>('/origins/') },

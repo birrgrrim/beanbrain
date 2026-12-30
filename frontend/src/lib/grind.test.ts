@@ -8,7 +8,8 @@ const grinder = (step: number, range_max: number | null): Grinder => ({
 	model: null,
 	range_min: 0,
 	range_max,
-	step
+	step,
+	cleanings: []
 });
 const gear = (method_type: BrewSetup['method_type'] = 'espresso', id = 1): Gear => ({
 	grinder: { ...grinder(0.1, 90), id },
@@ -88,4 +89,35 @@ test('suggests from the same country, then from its neighbours, then from everyt
 	expect(suggest(coffee(9, null))).toEqual(['all', 16, [3, 4, 2, 1]]);
 	expect(suggest(all[0])).toEqual(['country', 20, [2]]);
 	expect(suggest(coffee(9, 1), 7)).toBeNull();
+});
+
+test('after a cleaning the old settings move with the scale', () => {
+	const cleaned = (...shifts: (number | null)[]): Gear => ({
+		...gear(),
+		grinder: {
+			...gear().grinder,
+			cleanings: shifts.map((shift, id) => ({ id, cleaned_at: `2026-0${id + 2}-01T00:00:00`, shift }))
+		}
+	});
+	const dated = (c: Coffee, ...dates: (string | null)[]) => ({
+		...c,
+		grinder_settings: c.grinder_settings.map((s, i) => ({ ...s, created_at: dates[i] }))
+	});
+	const old = dated(coffee(1, 1, 17), null);
+	const own = (c: Coffee, gear: Gear, all = [c]) => {
+		const { value, reason } = ownGrind(c, gear, null, all)!;
+		return [value, reason];
+	};
+	expect(own(old, cleaned(-3))).toEqual([14, 'shifted']);
+	expect(own(old, cleaned(-3, 0.5))).toEqual([14.5, 'shifted']);
+	expect(own(dated(coffee(1, 1, 17), '2026-02-20T08:00:00'), cleaned(-3, 0.5))).toEqual([17.5, 'shifted']);
+	expect(own(old, cleaned(null))).toEqual([17, 'stale']);
+	// Without a number it is seen on a coffee that was brewed on both sides. Old brews do not count as tries.
+	const both = dated(coffee(2, 2, [18, 25], [15, 31]), '2026-01-05T08:00:00', '2026-02-05T08:00:00');
+	expect(own(both, cleaned(null))).toEqual([15.5, 'slow']);
+	expect(own(old, cleaned(null), [old, both])).toEqual([14.5, 'shifted']);
+	// A new coffee starts from settings that still fit, even if they are from another country.
+	const fresh = dated(coffee(3, 3, 14), '2026-02-05T08:00:00');
+	expect(suggestGrind(coffee(9, 1), [old, fresh], cleaned(null))?.value).toBe(14);
+	expect(suggestGrind(coffee(9, 1), [old, fresh], cleaned(-2))?.value).toBe(15);
 });

@@ -1,6 +1,6 @@
 import { api, type BrewSetup, type Coffee, type Grinder, type Taster } from './api.ts';
 import { flavoursOf } from './flavours.ts';
-import { brews, ownGrind, suggestGrind, usualGrams, type Gear, type OwnGrind, type Suggestion } from './grind.ts';
+import { brews, ownGrind, shiftAt, suggestGrind, usualGrams, type Gear, type OwnGrind, type Suggestion } from './grind.ts';
 import { flavourName, methodName, originName, t } from './i18n.svelte.ts';
 import { verdict, type Opinion } from './verdict.ts';
 
@@ -9,7 +9,7 @@ const SETUP = 'beanbrain-brew-setup';
 
 export interface Next {
 	value: number;
-	state: 'tuning' | 'tuned' | 'untried' | null;
+	state: 'tuning' | 'tuned' | 'untried' | 'shifted' | 'stale' | null;
 	/** From its own brews, or else from similar coffees. */
 	own?: OwnGrind;
 	similar?: Suggestion;
@@ -74,7 +74,10 @@ class Store {
 	/** What to set on the grinder for this coffee. */
 	next(coffee: Coffee): Next | null {
 		if (!this.gear) return null;
-		const own = ownGrind(coffee, this.gear, this.#usual);
+		const own = ownGrind(coffee, this.gear, this.#usual, this.coffees);
+		if (own?.reason === 'shifted' || own?.reason === 'stale') {
+			return { value: own.value, state: own.reason, own };
+		}
 		if (own) {
 			const measured = brews(coffee, this.gear).some((s) => s.seconds !== null);
 			const espresso = this.gear.setup.method_type === 'espresso';
@@ -83,6 +86,12 @@ class Store {
 		}
 		const similar = suggestGrind(coffee, this.coffees, this.gear, this.#usual);
 		return similar && { value: similar.value, state: 'untried', similar };
+	}
+
+	/** How the scale moved at the last cleaning. */
+	get lastShift() {
+		const last = (this.gear?.grinder.cleanings.length ?? 0) - 1;
+		return this.gear && last >= 0 ? shiftAt(last, this.coffees, this.gear, this.#usual) : null;
 	}
 
 	nextGrinder() {

@@ -71,7 +71,8 @@
 			model: null,
 			range_min: 0,
 			range_max: null,
-			step: 1
+			step: 1,
+			cleanings: []
 		})}
 		save={saver(api.grinders)}
 		remove={api.grinders.remove}
