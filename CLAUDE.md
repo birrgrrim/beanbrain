@@ -5,7 +5,7 @@ BeanBrain is a personal coffee tracking tool for managing coffee beans, grinder 
 
 ## Stack
 - **Backend**: Python 3.12+ / FastAPI / SQLAlchemy / SQLite
-- **Frontend**: SvelteKit (adapter-static, single-page app) / Tailwind CSS v4 / TypeScript
+- **Frontend**: SvelteKit 3 (adapter-static, single-page app) / TypeScript, plain CSS
 - **Package manager**: uv (Python), npm (Node)
 - **Deploy**: one launchd daemon behind Caddy, `services` user, see `docs/DEPLOY.md`
 - **No Docker** — runs locally with `make dev`
@@ -32,6 +32,8 @@ backend/
     schemas.py        # Pydantic request/response schemas
     migrate.py        # Applies migrations at startup
     backup.py         # Daily and pre-migration backups
+    catalog.py        # Coffees, origins and flavours from a scraped page
+    images.py         # Local copies of photos, only from known hosts
     restore.py        # Replaces the database with a backup
     spa.py            # Serves the built frontend
     database.py       # SQLite engine + session 
@@ -41,41 +43,39 @@ backend/
   tests/              # pytest with in-memory SQLite
 frontend/
   src/
-    app.css           # Tailwind + custom theme (parchment colors)
+    app.css           # Colours, type and shared controls
     lib/
       api.ts          # Typed API client (relative /api)
-      i18n.ts         # EN/UA translations (~130 keys)
-      lang.ts         # Language store (localStorage, SSR-safe)
-      personStore.ts  # Active person store (localStorage, SSR-safe)
-      refData.ts      # Cached reference data (origins, descriptors, etc.)
-      utils.ts        # Shared utilities (toggleId)
-      components/     # Svelte components (21 components)
+      store.svelte.ts # All data on the screen, `change()` with undo, active grinder and setup
+      i18n.svelte.ts  # EN/UA texts, names of flavours and origins
+      grind.ts        # Current setting, history, step, suggestion (tested)
+      flavours.ts     # Colours of flavours, their order
+      components/
     routes/
-      +page.svelte    # Main SPA (responsive sidebar + panel, tab switching)
-      +layout.svelte  # Root layout (fonts, favicon, base styles)
-  static/img/         # Hand-drawn illustrations (transparent PNGs)
+      +page.svelte    # At home: the open bag and its grind
+      all/            # All coffee
+      coffees/[id]/   # One coffee, edit/
+      new/            # Add by link or by hand
+      settings/       # Language, people, grinders, brew setups
+  static/             # Icons
 ```
 
 ## Key Design Decisions
-- **Per-brew-method reviews** — one review per person per coffee per brew setup, upsert via PUT
-- **Coffee stock tracking** — `in_stock` (at home) + `in_store` (at roastery), independent booleans
-- **Context switcher** — person, grinder, brew method selected via header buttons (localStorage), no backend `is_default`
-- **Equipment naming** — `manufacturer` + `model` for both grinders and brew setups
-- **Avatars** — preset icons + custom upload (Pillow resize to 128x128), stored as path string
-- **MadHeads scraper** — parses SvelteKit embedded data from HTML, supports EN/UK, all 18 products validated, retry with exponential backoff on transient errors
-- **Bean rating** — hand-drawn coffee bean images (full/half/empty) replace star SVGs
-- **GrindValue display** — integer part normal size, decimal part smaller (`.5` in 60% size)
-- **SSR-safe localStorage** — guarded with `typeof window !== 'undefined'` (Node 22+ has broken localStorage global)
+- **Reading on the phone comes first** — the app answers "what is the grind for this bag". Adding coffee is rare and moves to Claude over MCP
+- **One open bag** — `opened_at`, at most one coffee has it. `in_stock` means at home
+- **Grind history** — `grinder_settings` rows are never updated. The last one for a grinder and brew setup is current
+- **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
+- **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
+- **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
+- **Photos** — cropped to the bag and resized from the original on first use, in `images/` of the data directory
+- **MadHeads scraper** — parses SvelteKit embedded data from HTML, retry with exponential backoff on transient errors
 
 ## Design Language
-- **Color**: Warm parchment palette (`#f4ecdd` bg, `#faf6ee` cards, amber accents)
-- **Typography**: DM Serif Display (headings) + DM Sans (body)
-- **Art**: Hand-drawn coffee illustrations, transparent PNGs, consistent sepia/brown style
-- **Logo**: Bean-brain icon (coffee bean + circuit board), with text variant
-- **Layout**: Responsive — sidebar + content panel, tab navigation (Coffee/Roast), context switcher in header
-  - xl (1280px+): 2-column with tab labels, logo with text, context switcher with names
-  - md-xl: sidebar + detail, icon-only tabs, context switcher avatar-only
-  - mobile (<768px): single panel mode (sidebar OR detail)
+- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. The main flavour colours the grind number and the stripe in lists
+- **Typography**: Sofia Sans Condensed 800 for headings and numbers, Sofia Sans for text, both bundled
+- **Logo**: a flat bean with brain folds, dark brown, cream in the dark theme
+- **Controls**: outlined pills at least 44 px high, one filled button for the main action
+- **Phone**: tabs at the bottom, the grind is visible without scrolling. Check at 360 and 390 px
 
 ## API Patterns
 All paths are under `/api`, documentation at `/api/docs`.
@@ -85,7 +85,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - Equipment CRUD: `GET/POST/PUT/DELETE /grinders`, `/brew-setups`
 - Roasteries: `GET/POST/PUT/DELETE /roasteries/`, `POST /roasteries/{id}/refresh`
 - Scrape: `GET /scrape/?url=...`
-- Coffee list returns `avg_rating`, `person_rating`, `default_grind` computed fields
+- Bags: `POST /coffees/from-url`, `POST /coffees/{id}/open`, `POST /coffees/{id}/finish`, `GET /coffees/{id}/image`
 
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
@@ -107,8 +107,8 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (103 tests), ruff linting
-- Frontend: svelte-check type validation + production build verification
+- Backend: pytest with in-memory SQLite (109 tests), ruff linting
+- Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`
 - CI: GitHub Actions runs on every push to `main` and on PRs
@@ -139,6 +139,4 @@ All paths are under `/api`, documentation at `/api/docs`.
 ## Conventions
 - Commits co-authored with Claude
 - Ukrainian translations maintained alongside English
-- Hand-drawn art generated externally, processed with Pillow (transparent bg removal)
-- Images resized to 2x max display size and compressed with pngquant (~1.2MB total)
 - `uv.lock` committed for reproducible deploys

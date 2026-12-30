@@ -13,6 +13,7 @@ check: ## Lint the backend and type-check the frontend
 
 test:
 	cd backend && uv run pytest
+	cd frontend && npm test
 
 build: ## Build the UI, which the backend then serves
 	cd frontend && npm run build

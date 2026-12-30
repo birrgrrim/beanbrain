@@ -1,215 +1,150 @@
 <script lang="ts">
-	import { api, type CoffeeListItem, type Roastery } from '$lib/api';
-	import { lang, type Lang } from '$lib/lang';
-	import { activePerson } from '$lib/personStore';
-	import { activeGrinder, activeBrewSetup } from '$lib/contextStore';
-	import { t } from '$lib/i18n';
-	import CoffeeSidebar from '$lib/components/CoffeeSidebar.svelte';
-	import CoffeeDetail from '$lib/components/CoffeeDetail.svelte';
-	import AddCoffeePanel from '$lib/components/AddCoffeePanel.svelte';
-	import RoasterySidebar from '$lib/components/RoasterySidebar.svelte';
-	import RoasteryDetail from '$lib/components/RoasteryDetail.svelte';
-	import AddRoasteryPanel from '$lib/components/AddRoasteryPanel.svelte';
-	import ContextSwitcher from '$lib/components/ContextSwitcher.svelte';
-	import EmptyState from '$lib/components/EmptyState.svelte';
+	import Bag from '#lib/components/Bag.svelte';
+	import Dial from '#lib/components/Dial.svelte';
+	import Num from '#lib/components/Num.svelte';
+	import RatingsForm from '#lib/components/RatingsForm.svelte';
+	import { coffeeStyle } from '#lib/flavours.ts';
+	import { currentGrind } from '#lib/grind.ts';
+	import { t } from '#lib/i18n.svelte.ts';
+	import { openBag, store, summary } from '#lib/store.svelte.ts';
 
-	type Tab = 'coffee' | 'roasteries';
-	type CoffeePanel = { type: 'empty' } | { type: 'detail'; id: number } | { type: 'new' };
-	type RoasteryPanel = { type: 'empty' } | { type: 'detail'; id: number } | { type: 'new' };
-
-	let activeTab = $state<Tab>('coffee');
-	let coffees = $state<CoffeeListItem[]>([]);
-	let coffeePanel = $state<CoffeePanel>({ type: 'empty' });
-
-	let roasteriesList = $state<Roastery[]>([]);
-	let roasteryPanel = $state<RoasteryPanel>({ type: 'empty' });
-
-	let currentLang = $state<Lang>('en');
-	let currentPersonId = $state<number | null>(null);
-	let currentGrinderId = $state<number | null>(null);
-	let currentBrewSetupId = $state<number | null>(null);
-
-	lang.subscribe(v => currentLang = v);
-	activePerson.subscribe(v => currentPersonId = v);
-	activeGrinder.subscribe(v => currentGrinderId = v);
-	activeBrewSetup.subscribe(v => currentBrewSetupId = v);
-
-	const tabDefs: { id: Tab; key: string; img: string }[] = [
-		{ id: 'coffee', key: 'tab.coffee', img: '/img/tab-coffee.png' },
-		{ id: 'roasteries', key: 'tab.roasteries', img: '/img/tab-roastery.png' },
-	];
-
-	async function loadCoffees() {
-		coffees = await api.coffees.list({
-			tasterId: currentPersonId,
-			grinderId: currentGrinderId,
-			brewSetupId: currentBrewSetupId,
-		});
-	}
-
-	async function loadRoasteries() {
-		roasteriesList = await api.roasteries.list();
-	}
-
-	$effect(() => { currentPersonId; currentGrinderId; currentBrewSetupId; loadCoffees(); });
-	$effect(() => { if (activeTab === 'roasteries') loadRoasteries(); });
-
-	function selectCoffee(id: number) {
-		coffeePanel = { type: 'detail', id };
-	}
-
-	async function onCoffeeCreated(id: number) {
-		await loadCoffees();
-		coffeePanel = { type: 'detail', id };
-	}
-
-	async function onCoffeeDeleted() {
-		await loadCoffees();
-		coffeePanel = { type: 'empty' };
-	}
-
-	// Roastery handlers
-	function selectRoastery(id: number) {
-		roasteryPanel = { type: 'detail', id };
-	}
-
-	async function onRoasteryCreated(id: number) {
-		await loadRoasteries();
-		roasteryPanel = { type: 'detail', id };
-	}
-
-	async function onRoasteryUpdated() {
-		await loadRoasteries();
-		if (roasteryPanel.type === 'detail') {
-			roasteryPanel = { ...roasteryPanel };
-		}
-	}
-
-	async function onRoasteryDeleted() {
-		await loadRoasteries();
-		roasteryPanel = { type: 'empty' };
-	}
-
-	function toggleLang() {
-		lang.set(currentLang === 'en' ? 'uk' : 'en');
-	}
-
-	const appVersion = __APP_VERSION__;
-
-	const selectedCoffeeId = $derived(coffeePanel.type === 'detail' ? coffeePanel.id : null);
-	const selectedRoasteryId = $derived(roasteryPanel.type === 'detail' ? roasteryPanel.id : null);
-	const selectedRoastery = $derived(
-		selectedRoasteryId != null ? roasteriesList.find(r => r.id === selectedRoasteryId) ?? null : null
-	);
-
-	// Responsive: track if we're in mobile mode
-	let innerWidth = $state(0);
-	const isMobile = $derived(innerWidth < 768);
-
-	// On mobile, detail panel is shown = sidebar hidden
-	const showingDetail = $derived(
-		(activeTab === 'coffee' && coffeePanel.type !== 'empty') ||
-		(activeTab === 'roasteries' && roasteryPanel.type !== 'empty')
-	);
-
-	function mobileBack() {
-		if (activeTab === 'coffee') coffeePanel = { type: 'empty' };
-		else if (activeTab === 'roasteries') roasteryPanel = { type: 'empty' };
-	}
+	const open = $derived(store.open);
+	const rest = $derived(store.home.filter((c) => c.id !== open?.id));
+	let finishing = $state(false);
 </script>
 
-<svelte:window bind:innerWidth />
+<svelte:head><title>{open ? `${open.name} · BeanBrain` : 'BeanBrain'}</title></svelte:head>
 
-<div class="flex flex-col h-screen overflow-hidden text-base">
-	<!-- Top bar -->
-	<header class="bg-card border-b border-stone-200 flex-shrink-0">
-		<div class="flex items-center justify-between px-2 xl:px-5">
-			<div class="flex items-center gap-2 xl:gap-8">
-				<!-- Logo: icon only below xl -->
-				<img src="/img/logo-text.png" alt="BeanBrain" class="self-stretch py-1 object-contain max-w-[80px] md:max-w-[120px] xl:max-w-[180px]" />
-
-				<nav class="flex">
-					{#each tabDefs as tab}
-						<button
-							onclick={() => activeTab = tab.id}
-							class="flex items-center gap-1 xl:gap-3 px-2 md:px-4 xl:px-7 py-3 xl:py-5 text-lg font-medium transition-colors
-								border-b-2 -mb-px
-								{activeTab === tab.id
-									? 'border-amber-600 text-amber-700'
-									: 'border-transparent text-stone-400 hover:text-stone-600'}"
-						>
-							<img src={tab.img} alt="" class="w-7 h-7 md:w-9 md:h-9 xl:w-12 xl:h-12 {activeTab === tab.id ? 'opacity-90' : 'opacity-40'}" />
-							<span class="hidden xl:inline">{$t(tab.key)}</span>
-						</button>
-					{/each}
-				</nav>
+{#if open}
+	<div class="dark hero" style={coffeeStyle(open)}>
+		<div class="w">
+			<div class="title">
+				<p>{t('openNow')}</p>
+				<h1><a href="/coffees/{open.id}">{open.name}</a></h1>
+				<p>{summary(open)}</p>
 			</div>
-
-			<div class="flex items-center gap-2 xl:gap-3">
-				<span class="hidden md:inline text-xs text-stone-300 font-mono">v{appVersion}</span>
-				<ContextSwitcher onChange={loadCoffees} />
-				<button
-					onclick={toggleLang}
-					class="flex items-center gap-1.5 px-2 xl:px-3 py-2 rounded-lg text-sm font-medium
-						bg-card-inset hover:bg-parchment transition-colors text-stone-500"
-					title="Switch language"
-				>
-					{#if currentLang === 'en'}
-						<span class="text-lg leading-none">🇬🇧</span>
-						<span class="hidden xl:inline">EN</span>
+			<a class="bag" href="/coffees/{open.id}" tabindex="-1" aria-hidden="true"><Bag coffee={open} /></a>
+			<div class="set">
+				{#key open.id}
+					{#if finishing}
+						<h2>{t('howWas')}</h2>
+						<RatingsForm
+							coffee={open}
+							finish
+							done={t('done')}
+							cancel={t('notYet')}
+							onclose={() => (finishing = false)}
+						/>
 					{:else}
-						<span class="text-lg leading-none">🇺🇦</span>
-						<span class="hidden xl:inline">UA</span>
+						<Dial coffee={open} onfinish={() => (finishing = true)} />
 					{/if}
-				</button>
+				{/key}
 			</div>
 		</div>
-	</header>
-
-	<!-- Content -->
-	<div class="flex flex-1 overflow-hidden">
-		{#if activeTab === 'coffee'}
-			{#if !isMobile || !showingDetail}
-				<CoffeeSidebar
-					{coffees}
-					selectedId={selectedCoffeeId}
-					onSelect={selectCoffee}
-					onAdd={() => coffeePanel = { type: 'new' }}
-					onRefresh={loadCoffees}
-				/>
-			{/if}
-			{#if !isMobile || showingDetail}
-				<div class="flex-1 overflow-y-auto bg-parchment" style="background-image: url('/img/bg-pattern.png'); background-repeat: repeat;">
-					{#if coffeePanel.type === 'empty'}
-						<EmptyState img="choose-coffee.png" title={$t('empty.title')} subtitle={$t('empty.subtitle')} />
-					{:else if coffeePanel.type === 'detail'}
-						<CoffeeDetail coffeeId={coffeePanel.id} onDeleted={onCoffeeDeleted} onUpdated={loadCoffees} onBack={isMobile ? mobileBack : () => coffeePanel = { type: 'empty' }} />
-					{:else if coffeePanel.type === 'new'}
-						<AddCoffeePanel onCreated={onCoffeeCreated} onCancel={isMobile ? mobileBack : () => coffeePanel = { type: 'empty' }} />
-					{/if}
-				</div>
-			{/if}
-
-		{:else if activeTab === 'roasteries'}
-			{#if !isMobile || !showingDetail}
-				<RoasterySidebar
-					roasteries={roasteriesList}
-					selectedId={selectedRoasteryId}
-					onSelect={selectRoastery}
-					onAdd={() => roasteryPanel = { type: 'new' }}
-				/>
-			{/if}
-			{#if !isMobile || showingDetail}
-				<div class="flex-1 overflow-y-auto bg-parchment" style="background-image: url('/img/bg-pattern.png'); background-repeat: repeat;">
-					{#if roasteryPanel.type === 'empty'}
-						<EmptyState img="many-roasteries.png" title={$t('roastery.select')} />
-					{:else if roasteryPanel.type === 'detail' && selectedRoastery}
-						<RoasteryDetail roastery={selectedRoastery} onUpdated={onRoasteryUpdated} onDeleted={onRoasteryDeleted} onBack={isMobile ? mobileBack : () => roasteryPanel = { type: 'empty' }} />
-					{:else if roasteryPanel.type === 'new'}
-						<AddRoasteryPanel onCreated={onRoasteryCreated} onCancel={isMobile ? mobileBack : () => roasteryPanel = { type: 'empty' }} />
-					{/if}
-				</div>
-			{/if}
-		{/if}
 	</div>
+{/if}
+
+<div class="w">
+	<section>
+		{#if open}
+			<h2>{t('alsoHome')}</h2>
+		{:else}
+			<h1>{t('noOpen')}</h1>
+			<p class="mute">{t(rest.length ? 'noOpenHint' : 'noOpenEmpty')}</p>
+		{/if}
+		{#if rest.length}
+			<div class="row">
+				{#each rest as coffee (coffee.id)}
+					{#snippet inside()}
+						<span class="photo"><Bag {coffee} /></span>
+						<span><b class="n">{coffee.name}</b>{summary(coffee)}</span>
+						<span class="n grind"><Num value={currentGrind(coffee, store.grinder?.id, store.setup?.id)} /></span>
+					{/snippet}
+					{#if open}
+						<a class="dark tile" href="/coffees/{coffee.id}" style={coffeeStyle(coffee)}>{@render inside()}</a>
+					{:else}
+						<button class="dark tile" onclick={() => openBag(coffee)} style={coffeeStyle(coffee)}>
+							{@render inside()}
+						</button>
+					{/if}
+				{/each}
+			</div>
+		{:else if open}
+			<p class="mute">{t('nothingElse')}</p>
+		{:else}
+			<div class="acts"><a class="button fill" href="/new">{t('addCoffee')}</a></div>
+		{/if}
+	</section>
 </div>
+
+<style>
+	.hero {
+		overflow: hidden;
+	}
+	.hero .w {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+		gap: 0 32px;
+		padding-block: 32px 28px;
+		align-items: center;
+	}
+	h1 {
+		font-size: clamp(34px, 5vw, 52px);
+	}
+	h1 a {
+		text-decoration: none;
+	}
+	.bag {
+		grid-column: 2;
+		grid-row: 1/4;
+		border-radius: 16px;
+		box-shadow: 0 18px 30px #0005;
+	}
+	.set h2 {
+		margin-top: 20px;
+	}
+	.row {
+		display: grid;
+		gap: 16px;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+		margin-top: 16px;
+	}
+	.tile {
+		display: grid;
+		grid-template-columns: 84px minmax(0, 1fr) auto;
+		gap: 6px 16px;
+		align-items: center;
+		text-align: left;
+		text-decoration: none;
+		border: 0;
+		border-radius: 18px;
+		padding: 16px;
+		font-size: 17px;
+		font-weight: 400;
+	}
+	.tile b {
+		display: block;
+		font-size: 23px;
+		color: inherit;
+	}
+	.photo {
+		border-radius: 8px;
+	}
+	.grind {
+		font-size: 58px;
+	}
+	@media (max-width: 700px) {
+		.hero .w {
+			grid-template-columns: minmax(0, 1fr) 116px;
+			padding-block: 14px 16px;
+			gap: 0 12px;
+		}
+		.bag {
+			grid-row: 1;
+			align-self: start;
+		}
+		.set {
+			grid-column: 1/-1;
+		}
+	}
+</style>

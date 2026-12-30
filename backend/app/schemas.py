@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 class DescriptorOut(BaseModel):
     id: int
     name: str
+    name_uk: str | None = None
     category: str
 
     model_config = {"from_attributes": True}
@@ -153,6 +154,7 @@ class GrinderSettingOut(BaseModel):
     brew_setup_id: int
     setting: float
     notes: str | None = None
+    created_at: datetime | None = None
     grinder: GrinderOut
     brew_setup: BrewSetupOut
 
@@ -205,6 +207,7 @@ class CoffeeCreate(BaseModel):
     in_stock: bool = False
     in_store: bool = True
     roastery_descriptor_ids: list[int] = []
+    flavors: list[str] | None = None  # by name, instead of the ids
 
 
 class CoffeeUpdate(BaseModel):
@@ -226,6 +229,11 @@ class CoffeeUpdate(BaseModel):
     in_stock: bool | None = None
     in_store: bool | None = None
     roastery_descriptor_ids: list[int] | None = None
+    flavors: list[str] | None = None  # by name, instead of the ids
+
+
+class CoffeeFromUrl(BaseModel):
+    url: str
 
 
 class CoffeeOut(BaseModel):
@@ -249,35 +257,13 @@ class CoffeeOut(BaseModel):
     price_wholesale: int | None = None
     in_stock: bool
     in_store: bool
+    opened_at: datetime | None = None
     created_at: datetime
     updated_at: datetime | None = None
     fetched_at: datetime | None = None
     roastery_descriptors: list[DescriptorOut] = []
     reviews: list[ReviewOut] = []
     grinder_settings: list[GrinderSettingOut] = []
-
-    model_config = {"from_attributes": True}
-
-
-class CoffeeListOut(BaseModel):
-    id: int
-    name: str
-    roastery_id: int
-    origin_id: int | None = None
-    origin_ref: OriginOut | None = None
-    roastery_ref: RoasteryOut | None = None
-    roast_level: str | None = None
-    image_url: str | None = None
-    price: int | None = None
-    price_wholesale: int | None = None
-    in_stock: bool
-    in_store: bool
-    created_at: datetime
-    avg_rating: float | None = None
-    person_rating: int | None = None
-    default_grind: float | None = None
-    default_grind_step: float = 1
-    roastery_descriptors: list[DescriptorOut] = []
 
     model_config = {"from_attributes": True}
 

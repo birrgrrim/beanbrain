@@ -19,7 +19,7 @@ jobs:
         run: "! git ls-files | grep -E '\\.(db|sqlite3?|age|key|pem)$|^data/'"
       - run: cd backend && uv sync --locked
       - run: cd backend && uv run ruff check .
-      - run: make test
+      - run: cd backend && uv run pytest
 
   frontend:
     name: Frontend
@@ -33,4 +33,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: cd frontend && npm ci
       - run: cd frontend && npm run check
+      - run: cd frontend && npm test
       - run: make build

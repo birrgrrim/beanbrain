@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import BREW_METHOD_TYPES, BrewSetup, GrinderSetting, Review
 from ..schemas import BrewMethodTypeOut, BrewSetupCreate, BrewSetupOut, BrewSetupUpdate
-from ._helpers import get_or_404
+from ._helpers import get_or_404, refuse_if_used
 
 router = APIRouter(tags=["brew setups"])
 
@@ -55,5 +55,6 @@ def brew_setup_dependents(setup_id: int, db: Session = Depends(get_db)):
 @router.delete("/brew-setups/{setup_id}", status_code=204)
 def delete_brew_setup(setup_id: int, db: Session = Depends(get_db)):
     setup = get_or_404(db, BrewSetup, setup_id, "Brew setup not found")
+    refuse_if_used(**brew_setup_dependents(setup_id, db))
     db.delete(setup)
     db.commit()

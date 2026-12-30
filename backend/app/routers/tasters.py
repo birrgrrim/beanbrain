@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Taster, Review
 from ..schemas import TasterCreate, TasterOut
+from ._helpers import refuse_if_used
 
 router = APIRouter(prefix="/tasters", tags=["tasters"])
 
@@ -42,6 +43,7 @@ def delete_taster(taster_id: int, db: Session = Depends(get_db)):
     taster = db.query(Taster).filter(Taster.id == taster_id).first()
     if not taster:
         raise HTTPException(status_code=404, detail="Taster not found")
+    refuse_if_used(**taster_dependents(taster_id, db))
     db.delete(taster)
     db.commit()
 

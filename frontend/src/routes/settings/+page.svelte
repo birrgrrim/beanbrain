@@ -1,0 +1,102 @@
+<script lang="ts">
+	import { api, METHODS, type BrewSetup, type Grinder, type Taster } from '#lib/api.ts';
+	import Records from '#lib/components/Records.svelte';
+	import { i18n, methodName, t } from '#lib/i18n.svelte.ts';
+	import { equipmentName, setupName, store } from '#lib/store.svelte.ts';
+
+	let version = $state('');
+	api.version().then(
+		(answer) => (version = answer.version),
+		() => {}
+	);
+
+	/** Creates or updates, depending on whether there is an id. */
+	const saver =
+		<T,>(to: {
+			create: (data: Partial<T>) => Promise<T>;
+			update: (id: number, data: Partial<T>) => Promise<T>;
+		}) =>
+		(id: number | null, data: Omit<T, 'id'>) =>
+			id === null ? to.create(data as Partial<T>) : to.update(id, data as Partial<T>);
+</script>
+
+<svelte:head><title>{t('settings')} · BeanBrain</title></svelte:head>
+
+<div class="w narrow">
+	<section>
+		<h1>{t('settings')}</h1>
+		<div class="acts" role="group" aria-label={t('language')}>
+			<button aria-pressed={i18n.language === 'uk'} onclick={() => (i18n.language = 'uk')}>Українська</button>
+			<button aria-pressed={i18n.language === 'en'} onclick={() => (i18n.language = 'en')}>English</button>
+		</div>
+	</section>
+
+	<Records
+		title={t('people')}
+		items={store.tasters}
+		label={(taster: Taster) => taster.name}
+		blank={() => ({ name: '', avatar: null })}
+		save={saver(api.tasters)}
+		remove={api.tasters.remove}
+	>
+		{#snippet fields(draft)}
+			<label>{t('person')}<input bind:value={draft.name} required /></label>
+		{/snippet}
+	</Records>
+
+	<Records
+		title={t('grinders')}
+		items={store.grinders}
+		label={equipmentName}
+		blank={(): Omit<Grinder, 'id'> => ({
+			manufacturer: '',
+			model: null,
+			range_min: 0,
+			range_max: null,
+			step: 1
+		})}
+		save={saver(api.grinders)}
+		remove={api.grinders.remove}
+	>
+		{#snippet fields(draft)}
+			<div class="two">
+				<label>{t('manufacturer')}<input bind:value={draft.manufacturer} required /></label>
+				<label>{t('model')}<input bind:value={draft.model} /></label>
+				<label>{t('max')}<input type="number" min="0" step="any" bind:value={draft.range_max} /></label>
+				<label>{t('step')}<input type="number" min="0.01" step="any" required bind:value={draft.step} /></label>
+			</div>
+		{/snippet}
+	</Records>
+
+	<Records
+		title={t('setups')}
+		items={store.setups}
+		label={setupName}
+		blank={(): Omit<BrewSetup, 'id'> => ({
+			method_type: 'espresso',
+			manufacturer: '',
+			model: null,
+			basket_grams: null
+		})}
+		save={saver(api.setups)}
+		remove={api.setups.remove}
+	>
+		{#snippet fields(draft)}
+			<div class="two">
+				<label>
+					{t('method')}
+					<select bind:value={draft.method_type}>
+						{#each METHODS as method (method)}<option value={method}>{methodName(method)}</option>{/each}
+					</select>
+				</label>
+				<label>{t('manufacturer')}<input bind:value={draft.manufacturer} required /></label>
+				<label>{t('model')}<input bind:value={draft.model} /></label>
+				{#if draft.method_type === 'espresso'}
+					<label>{t('basket')}<input type="number" min="1" bind:value={draft.basket_grams} /></label>
+				{/if}
+			</div>
+		{/snippet}
+	</Records>
+
+	{#if version}<section class="mute">BeanBrain {version}</section>{/if}
+</div>

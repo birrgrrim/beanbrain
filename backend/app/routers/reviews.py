@@ -40,8 +40,10 @@ def upsert_review(coffee_id: int, data: ReviewUpsert, db: Session = Depends(get_
     )
 
     if review:
+        # Rating again must not lose the words written before.
         review.rating = data.rating
-        review.comment = data.comment
+        if "comment" in data.model_fields_set:
+            review.comment = data.comment
     else:
         review = Review(
             coffee_id=coffee_id,
@@ -57,7 +59,7 @@ def upsert_review(coffee_id: int, data: ReviewUpsert, db: Session = Depends(get_
             Descriptor.id.in_(data.descriptor_ids)
         ).all()
         review.descriptors = descriptors
-    else:
+    elif "descriptor_ids" in data.model_fields_set:
         review.descriptors = []
 
     db.commit()

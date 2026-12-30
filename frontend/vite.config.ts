@@ -1,16 +1,23 @@
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
-import pkg from './package.json' with { type: 'json' };
+
+const api = 'http://127.0.0.1:42001';
 
 export default defineConfig({
-	plugins: [sveltekit(), tailwindcss()],
+	plugins: [
+		sveltekit({
+			compilerOptions: {
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			},
+			// Single-page app: the backend serves this page for every address.
+			adapter: adapter({ fallback: '200.html' })
+		})
+	],
 	server: {
 		port: 42002,
 		strictPort: true,
-		proxy: { '/api': 'http://127.0.0.1:42001', '/avatars': 'http://127.0.0.1:42001' },
-	},
-	define: {
-		__APP_VERSION__: JSON.stringify(pkg.version),
-	},
+		proxy: { '/api': api, '/avatars': api }
+	}
 });
