@@ -1,17 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, type Review } from '#lib/api.ts';
+	import { api } from '#lib/api.ts';
 	import Bag from '#lib/components/Bag.svelte';
-	import Dial from '#lib/components/Dial.svelte';
-	import RatingsForm from '#lib/components/RatingsForm.svelte';
-	import { coffeeStyle } from '#lib/flavours.ts';
 	import { num, originName, roastName, t } from '#lib/i18n.svelte.ts';
 	import { change, openBag, rating, store, summary } from '#lib/store.svelte.ts';
 
+	let { children } = $props();
 	const coffee = $derived(store.coffees.find((c) => c.id === Number(page.params.id)));
-	const setup = $derived(store.setup);
-	let editingRatings = $state(false);
 	let removing = $state(false);
 	let busy = $state(false);
 
@@ -34,8 +30,19 @@
 		).filter((fact): fact is [string, string] => Boolean(fact[1]));
 	});
 
-	async function open() {
-		if (coffee && (await openBag(coffee))) goto('/');
+	const path = $derived(`/coffees/${page.params.id}`);
+	const tasting = $derived(page.url.pathname.endsWith('/taste'));
+
+	async function finish() {
+		if (!coffee) return;
+		const { id, name } = coffee;
+		const ask = store.tasters.some((person) => !rating(coffee, person.id));
+		const done = await change(
+			() => api.coffees.finish(id),
+			t(ask ? 'saidDoneAsk' : 'saidDone', name),
+			() => api.coffees.open(id)
+		);
+		if (done && ask) goto(`${path}/taste`, { replaceState: true });
 	}
 	async function buyAgain() {
 		if (!coffee) return;
@@ -63,50 +70,40 @@
 <svelte:head><title>{coffee?.name ?? t('notFound')} · BeanBrain</title></svelte:head>
 
 {#if coffee}
-	<div class="dark" style={coffeeStyle(coffee)}>
-		<div class="w top">
-			<div>
-				<h1>{coffee.name}</h1>
-				<p>{summary(coffee)}</p>
-			</div>
-			<div class="bag"><Bag {coffee} /></div>
-			<div class="wide">{#key coffee.id}<Dial {coffee} />{/key}</div>
-			<div class="acts wide state">
-				{#if coffee.opened_at}
-					<a class="button" href="/">{t('isOpen')}</a>
-				{:else if coffee.in_stock}
-					<button class="fill" onclick={open}>{t('openBag')}</button>
-				{:else}
-					<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
-				{/if}
+	<div class="dark">
+		<div class="w">
+			<a class="back" href={store.list}>← {t(store.list === '/' ? 'brewing' : 'buying')}</a>
+			<div class="page">
+				<div class="info">
+					<div>
+						<h1>{coffee.name}</h1>
+						<p>{summary(coffee)}</p>
+					</div>
+					<div class="bag"><Bag {coffee} /></div>
+					<div class="state">
+						<b>{t(coffee.opened_at ? 'isOpen' : coffee.in_stock ? 'isClosed' : 'isGone')}</b>
+						{#if coffee.opened_at}
+							<button onclick={finish}>{t('finished')}</button>
+						{:else if coffee.in_stock}
+							<button class="fill" onclick={() => openBag(coffee)}>{t('openBag')}</button>
+						{:else}
+							<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
+						{/if}
+					</div>
+				</div>
+				<div class="panel">
+					<!-- Back leads to the list, not through these two. -->
+					<nav class="seg" aria-label={coffee.name} data-sveltekit-replacestate data-sveltekit-noscroll>
+						<a href={path} aria-current={tasting ? undefined : 'page'}>{t('brew')}</a>
+						<a href="{path}/taste" aria-current={tasting ? 'page' : undefined}>{t('taste')}</a>
+					</nav>
+					{@render children()}
+				</div>
 			</div>
 		</div>
 	</div>
 
-	<div class="w cols">
-		<section>
-			<h2>{t('ratings')}</h2>
-			{#if editingRatings}
-				<RatingsForm
-					{coffee}
-					done={t('save')}
-					cancel={t('cancel')}
-					onclose={() => (editingRatings = false)}
-				/>
-			{:else}
-				<dl>
-					{#each store.tasters as { id, name } (id)}
-						{@render given(name, rating(coffee, id))}
-					{/each}
-				</dl>
-				{#if store.tasters.length && setup}
-					<div class="acts"><button onclick={() => (editingRatings = true)}>{t('edit')}</button></div>
-				{:else}
-					<p class="mute">{t(setup ? 'needPeople' : 'needGear')} <a href="/settings">{t('settings')}</a></p>
-				{/if}
-			{/if}
-		</section>
-
+	<div class="w">
 		<section>
 			<h2>{t('about')}</h2>
 			<dl>
@@ -134,39 +131,61 @@
 	<div class="w"><section><h1>{t('notFound')}</h1></section></div>
 {/if}
 
-{#snippet given(name: string, review?: Review)}
-	<dt>{name}</dt>
-	<dd>
-		{review ? t('of10', review.rating) : t('notRated')}
-		{#if review?.comment}<p class="comment">{review.comment}</p>{/if}
-	</dd>
-{/snippet}
-
 <style>
-	.top {
+	.back {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		margin-top: 10px;
+	}
+	.page {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) clamp(116px, 25vw, 240px);
-		gap: 0 20px;
-		padding-block: 24px;
+		gap: 20px 40px;
+		padding-block: 6px 30px;
+	}
+	.info {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 96px;
+		gap: 14px;
+		align-content: start;
 	}
 	h1 {
-		font-size: clamp(32px, 5vw, 52px);
+		font-size: clamp(32px, 4vw, 46px);
 	}
 	.bag {
 		border-radius: 12px;
-		align-self: start;
-	}
-	.wide {
-		grid-column: 1/-1;
 	}
 	.state {
-		padding-top: 16px;
-		border-top: 1px solid #f9ede140;
+		grid-column: 1/-1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 12px;
+		align-items: center;
 	}
-	.cols {
-		display: grid;
-		gap: 0 48px;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+	.panel .seg {
+		display: flex;
+	}
+	.panel .seg a {
+		flex: 1;
+	}
+	@media (min-width: 760px) {
+		.page {
+			grid-template-columns: minmax(220px, 4fr) minmax(0, 7fr);
+			padding-block: 14px 44px;
+		}
+		.info {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.bag {
+			order: -1;
+			max-width: 340px;
+		}
+		.panel .seg {
+			display: inline-flex;
+		}
+		.panel .seg a {
+			padding-inline: 32px;
+		}
 	}
 	dl {
 		display: grid;
@@ -181,9 +200,6 @@
 		margin: 0;
 		font-weight: 600;
 		overflow-wrap: anywhere;
-	}
-	.comment {
-		font-weight: 400;
 	}
 	.ask {
 		margin-top: 20px;

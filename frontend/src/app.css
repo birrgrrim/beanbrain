@@ -49,9 +49,9 @@ a {
 	font-variant-numeric: tabular-nums;
 }
 .w {
-	max-width: 1160px;
+	max-width: 1320px;
 	margin: auto;
-	padding-inline: 20px;
+	padding-inline: clamp(16px, 3vw, 40px);
 }
 .narrow {
 	max-width: 680px;
@@ -125,6 +125,44 @@ textarea {
 section {
 	padding-block: 36px 0;
 }
+.head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 20px;
+	align-items: center;
+	justify-content: space-between;
+}
+.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr));
+	gap: 14px;
+	margin-top: 14px;
+}
+/* A switch between two views. */
+.seg {
+	display: inline-flex;
+	border: 2px solid currentColor;
+	border-radius: 24px;
+	padding: 2px;
+}
+.seg a {
+	display: grid;
+	place-items: center;
+	min-height: 40px;
+	padding: 0 clamp(14px, 3vw, 22px);
+	border-radius: 20px;
+	font-weight: 600;
+	font-size: 16px;
+	text-decoration: none;
+}
+.seg a[aria-current] {
+	background: var(--ink);
+	color: var(--bg);
+}
+.dark .seg a[aria-current] {
+	background: var(--on-ground);
+	color: var(--ground);
+}
 .acts {
 	display: flex;
 	flex-wrap: wrap;
@@ -136,12 +174,25 @@ section {
 	background: var(--ground);
 	color: var(--on-ground);
 }
-.dark button.fill {
+.dark button.fill,
+.dark button[aria-pressed='true'] {
 	background: var(--on-ground);
 	border-color: var(--on-ground);
 	color: var(--ground);
 }
-.dark .n {
+.dark .mute {
+	color: #f9ede1c4;
+}
+.dark input {
+	background: none;
+	color: inherit;
+	border-color: #f9ede166;
+}
+.dark ::placeholder {
+	color: #f9ede1b0;
+}
+.dark .n,
+.dark input.n {
 	color: var(--crema);
 }
 .fields {

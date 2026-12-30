@@ -1,9 +1,23 @@
 import { api, type BrewSetup, type Coffee, type Grinder, type Taster } from './api.ts';
 import { flavoursOf } from './flavours.ts';
+import { brews, ownGrind, suggestGrind, usualGrams, type Gear, type OwnGrind, type Suggestion } from './grind.ts';
 import { flavourName, methodName, originName, t } from './i18n.svelte.ts';
+import { verdict, type Opinion } from './verdict.ts';
 
 const GRINDER = 'beanbrain-grinder';
 const SETUP = 'beanbrain-brew-setup';
+
+export interface Next {
+	value: number;
+	state: 'tuning' | 'tuned' | 'untried' | null;
+	/** From its own brews, or else from similar coffees. */
+	own?: OwnGrind;
+	similar?: Suggestion;
+}
+
+/** When a bag was last used: opened or brewed. */
+const lastUsed = (coffee: Coffee) =>
+	[coffee.opened_at ?? '', ...coffee.grinder_settings.map((s) => s.created_at ?? '')].sort().at(-1)!;
 
 class Store {
 	coffees = $state.raw<Coffee[]>([]);
@@ -17,7 +31,15 @@ class Store {
 	// Without a choice: the grinder and setup that have the most settings.
 	grinder = $derived(this.#pick(this.grinders, this.#grinderId, 'grinder_id'));
 	setup = $derived(this.#pick(this.setups, this.#setupId, 'brew_setup_id'));
-	open = $derived(this.coffees.find((c) => c.opened_at !== null));
+	gear = $derived<Gear | null>(
+		this.grinder && this.setup ? { grinder: this.grinder, setup: this.setup } : null
+	);
+	#usual = $derived(this.gear && usualGrams(this.coffees, this.gear));
+	opened = $derived(
+		this.coffees.filter((c) => c.opened_at).sort((a, b) => lastUsed(b).localeCompare(lastUsed(a)))
+	);
+	/** The list that was open last, for the way back from a coffee. */
+	list = $state<'/' | '/all'>('/');
 	home = $derived(this.coffees.filter((c) => c.in_stock));
 
 	#pick<T extends { id: number }>(
@@ -47,6 +69,20 @@ class Store {
 			// Old data on the screen is better than none.
 			if (this.status !== 'ready') this.status = 'failed';
 		}
+	}
+
+	/** What to set on the grinder for this coffee. */
+	next(coffee: Coffee): Next | null {
+		if (!this.gear) return null;
+		const own = ownGrind(coffee, this.gear, this.#usual);
+		if (own) {
+			const measured = brews(coffee, this.gear).some((s) => s.seconds !== null);
+			const espresso = this.gear.setup.method_type === 'espresso';
+			const state = own.reason === 'found' ? 'tuned' : measured && espresso ? 'tuning' : null;
+			return { value: own.value, state, own };
+		}
+		const similar = suggestGrind(coffee, this.coffees, this.gear, this.#usual);
+		return similar && { value: similar.value, state: 'untried', similar };
 	}
 
 	nextGrinder() {
@@ -115,60 +151,53 @@ export const summary = (coffee: Coffee) =>
 		.filter(Boolean)
 		.join(', ');
 
-export type Ratings = Record<number, { rating: number | null; comment: string }>;
+export const opinions = (coffee: Coffee): Opinion[] =>
+	store.tasters.map(({ id, name }) => ({ name, rating: rating(coffee, id)?.rating ?? null }));
 
-/** Saves what changed. With `finish` the bag is also no longer at home. Offers to undo all of it. */
-export function saveRatings(coffee: Coffee, ratings: Ratings, finish: boolean): Promise<boolean> {
-	const setup = store.setup?.id;
-	const undo: (() => Promise<unknown>)[] = [];
+export function verdictText(coffee: Coffee): string {
+	const given = verdict(opinions(coffee));
+	if (given.kind !== 'some') {
+		const only = given.kind === 'all' && store.tasters.length === 1;
+		return t(only ? 'liked' : VERDICTS[given.kind]);
+	}
+	const likes = t('likedBy', given.likes.join(', '));
+	return given.dislikes.length ? `${likes}, ${t('butNot', given.dislikes.join(', '))}` : likes;
+}
+const VERDICTS = { none: 'notRated', all: 'likedByAll', fine: 'fine', no: 'dontBuy' } as const;
 
-	const save = async () => {
-		for (const [key, { rating: value, comment }] of Object.entries(ratings)) {
-			const taster_id = Number(key);
-			const old = rating(coffee, taster_id, setup);
-			const text = comment.trim() || null;
-			if ((old?.rating ?? null) === value && (value === null || (old?.comment ?? null) === text)) continue;
-			if (value === null) {
-				if (old) await api.coffees.removeReview(coffee.id, old.id);
-			} else {
-				const saved = await api.coffees.rate(coffee.id, {
-					taster_id,
-					brew_setup_id: setup,
-					rating: value,
-					comment: text
-				});
-				if (!old) undo.push(() => api.coffees.removeReview(coffee.id, saved.id));
-			}
-			if (old) {
-				undo.push(() =>
-					api.coffees.rate(coffee.id, {
-						taster_id,
-						brew_setup_id: setup,
-						rating: old.rating,
-						comment: old.comment
-					})
-				);
-			}
+/** Saves what one person thinks. Without a value the rating is removed. */
+export function saveRating(
+	coffee: Coffee,
+	taster_id: number,
+	value: number | null,
+	comment?: string
+): Promise<boolean> {
+	const old = rating(coffee, taster_id);
+	const put = (rating: number, text: string | null) =>
+		api.coffees.rate(coffee.id, { taster_id, brew_setup_id: store.setup?.id, rating, comment: text });
+	let made = 0;
+	return change(
+		async () => {
+			if (value !== null) {
+				made = (await put(value, comment === undefined ? (old?.comment ?? null) : comment.trim() || null)).id;
+			} else if (old) await api.coffees.removeReview(coffee.id, old.id);
+		},
+		t('saidSaved'),
+		async () => {
+			if (old) await put(old.rating, old.comment);
+			else await api.coffees.removeReview(coffee.id, made);
 		}
-		if (finish) {
-			await api.coffees.finish(coffee.id);
-			undo.push(() => api.coffees.open(coffee.id));
-		}
-	};
-	return change(save, finish ? t('saidDone', coffee.name) : t('saidSaved'), async () => {
-		for (const step of undo) await step();
-	});
+	);
 }
 
 export function openBag(coffee: Coffee): Promise<boolean> {
-	const before = store.open;
 	return change(
 		() => api.coffees.open(coffee.id),
 		t('saidOpen', coffee.name),
 		async () => {
+			// A bag that leaves home is no longer open. Then it comes back closed.
 			await api.coffees.update(coffee.id, { in_stock: false });
-			if (coffee.in_stock) await api.coffees.update(coffee.id, { in_stock: true });
-			if (before) await api.coffees.open(before.id);
+			await api.coffees.update(coffee.id, { in_stock: true });
 		}
 	);
 }

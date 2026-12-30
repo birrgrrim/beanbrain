@@ -7,10 +7,10 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 
 ## Features
 
-- **The grind first** — the open bag fills the screen with its grinder setting, made to be read on a phone beside the machine
-- **Adjusting** — too sour or too bitter moves the setting a little, and earlier settings stay in the history
+- **Brewing** — the bags at home with their grinder settings, made to be read on a phone beside the machine. Several can be open
+- **Dialling in** — record the seconds of each espresso, and BeanBrain tells what to set next to get to 25. The brews stay, so you can go on another day
 - **A place to start** — for a new coffee it shows the settings of others from the same country or its neighbours
-- **Ratings per person** — each person rates a bag at any moment, and the list sorts by either taste
+- **Buying** — what you have had, and whether everyone liked it, one of you or nobody. Each person rates separately
 - **Adding by link** — name, flavours, origin and a sharp photo come from the roastery's page (MadHeads for now)
 - **Claude** — over MCP it adds bags, saves grinds and ratings, and advises what to buy next from what the shop sells
 - **Any equipment** — several grinders and ways to brew, with separate settings. The choice is hidden while there is only one
@@ -107,8 +107,8 @@ beanbrain/
 │   │   │   ├── api.ts         # Typed API client
 │   │   │   ├── store.svelte.ts # Everything on the screen, changes with undo
 │   │   │   ├── i18n.svelte.ts # EN/UA translations
-│   │   │   ├── grind.ts       # Current setting, history, suggestion
-│   │   │   ├── flavours.ts    # Colours of flavours
+│   │   │   ├── grind.ts       # Brews, the next setting, suggestion
+│   │   │   ├── flavours.ts    # Order of flavours
 │   │   │   └── components/
 │   │   └── routes/            # SvelteKit pages
 │   └── static/                # Icons

@@ -80,9 +80,8 @@ async def create_from_url(data: CoffeeFromUrl, db: Session = Depends(get_db)):
 
 @router.post("/{coffee_id}/open", response_model=CoffeeOut)
 def open_bag(coffee_id: int, db: Session = Depends(get_db)):
-    """Make this the bag in use."""
+    """Several bags may be open at once."""
     coffee = get_or_404(db, Coffee, coffee_id, "Coffee not found")
-    db.query(Coffee).filter(Coffee.id != coffee_id).update({Coffee.opened_at: None})
     coffee.in_stock = True
     coffee.opened_at = datetime.now(timezone.utc)
     db.commit()

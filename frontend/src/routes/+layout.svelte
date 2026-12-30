@@ -5,7 +5,7 @@
 	import '@fontsource/sofia-sans-condensed/800.css';
 	import '../app.css';
 
-	import { beforeNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page, updated } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import Logo from '#lib/components/Logo.svelte';
@@ -33,7 +33,16 @@
 		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
 	});
 
-	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
+	afterNavigate(({ to }) => {
+		const path = to?.url.pathname;
+		if (path === '/' || path === '/all') store.list = path;
+	});
+	// The page of a coffee belongs to the list it was opened from.
+	const here = (path: '/' | '/all') => {
+		const at = page.url.pathname;
+		if (at === path) return 'page';
+		return at.startsWith('/coffees/') && store.list === path ? 'true' : undefined;
+	};
 
 	async function undo() {
 		const action = toast.undo;
@@ -60,9 +69,9 @@
 <header>
 	<div class="w">
 		<a class="brand" href="/"><Logo /><b>BeanBrain</b></a>
-		<nav aria-label={t('pages')}>
-			<a href="/" aria-current={here('/')}>{t('home')}</a>
-			<a href="/all" aria-current={here('/all')}>{t('all')}</a>
+		<nav class="seg" aria-label={t('pages')}>
+			<a href="/" aria-current={here('/')}>{t('brewing')}</a>
+			<a href="/all" aria-current={here('/all')}>{t('buying')}</a>
 		</nav>
 	</div>
 </header>
@@ -105,10 +114,14 @@
 </div>
 
 <style>
+	header {
+		border-bottom: 1px solid var(--line);
+	}
 	header .w {
 		display: flex;
 		align-items: center;
-		height: 64px;
+		gap: 10px;
+		min-height: 68px;
 	}
 	.brand {
 		display: flex;
@@ -121,20 +134,6 @@
 	}
 	nav {
 		margin-left: auto;
-		display: flex;
-		gap: 4px;
-	}
-	nav a {
-		padding: 10px 16px;
-		min-height: 44px;
-		border-radius: 22px;
-		text-decoration: none;
-		font-weight: 600;
-		line-height: 24px;
-	}
-	nav a[aria-current] {
-		background: var(--ink);
-		color: var(--bg);
 	}
 	footer {
 		margin-top: 44px;
@@ -169,7 +168,7 @@
 		display: none;
 		position: fixed;
 		left: 50%;
-		bottom: 24px;
+		bottom: calc(20px + env(safe-area-inset-bottom));
 		transform: translateX(-50%);
 		background: var(--ink);
 		color: var(--bg);
@@ -186,28 +185,9 @@
 		display: flex;
 	}
 	.toast button {
+		flex: none;
 		border: 0;
 		text-decoration: underline;
 		padding: 0 12px;
-	}
-	@media (max-width: 700px) {
-		nav {
-			position: fixed;
-			inset: auto 0 0;
-			background: var(--bg);
-			border-top: 1px solid var(--line);
-			padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-			z-index: 4;
-		}
-		nav a {
-			flex: 1;
-			text-align: center;
-		}
-		footer {
-			padding-bottom: calc(84px + env(safe-area-inset-bottom));
-		}
-		.toast {
-			bottom: calc(84px + env(safe-area-inset-bottom));
-		}
 	}
 </style>

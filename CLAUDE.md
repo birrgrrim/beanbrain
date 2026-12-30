@@ -50,22 +50,25 @@ frontend/
       api.ts          # Typed API client (relative /api)
       store.svelte.ts # All data on the screen, `change()` with undo, active grinder and setup
       i18n.svelte.ts  # EN/UA texts, names of flavours and origins
-      grind.ts        # Current setting, history, step, suggestion (tested)
-      flavours.ts     # Colours of flavours, their order
+      grind.ts        # Brews, the next setting, suggestion for new coffee (tested)
+      verdict.ts      # Whether to buy again (tested)
+      flavours.ts     # Order of flavours
       components/
     routes/
-      +page.svelte    # At home: the open bag and its grind
-      all/            # All coffee
-      coffees/[id]/   # One coffee, edit/
+      +page.svelte    # Brewing: bags at home
+      all/            # Buying: all coffee they have had
+      coffees/[id]/   # One coffee: Brew, taste/, edit/
       new/            # Add by link or by hand
       settings/       # People, grinders, brew setups, access for Claude, backups
   static/             # Icons, manifest for the home screen
 ```
 
 ## Key Design Decisions
-- **Reading on the phone comes first** — on the site the owner looks up and sets the grind, and rates coffee during a break. Choosing and adding coffee is done with Claude over MCP
-- **One open bag** — `opened_at`, at most one coffee has it. `in_stock` means at home
-- **Grind history** — `grinder_settings` rows are never updated. The last one for a grinder and brew setup is current
+- **Two modes** — Brewing (`/`): what is at home, with its grind. Buying (`/all`): what they have had and whether each person liked it, adding a bag. The page of a coffee has two as well: Brew and Taste
+- **Phone beside the machine** — the grind, brews and ratings are entered on the phone. Choosing and adding coffee is mostly done with Claude over MCP
+- **Several open bags** — `opened_at` is set while a bag is open. `in_stock` means at home
+- **Brews** — each `grinder_settings` row is one brew, with seconds from the first drop, grams and a note, and is never updated. A row without seconds is a setting that was only saved
+- **The next setting** — `ownGrind` in `grind.ts`: an espresso should take 25 ± 2 s, a larger number is coarser. Other methods have no goal. A coffee without brews gets a setting from similar ones
 - **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
 - **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
 - **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
@@ -75,11 +78,11 @@ frontend/
 - **MCP** — it records what the owner tells. Advice on what to buy stays in the chat, the site does not show it. No tool deletes coffee or ratings. No login, like the site: home network only
 
 ## Design Language
-- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. Grind numbers on it are caramel `#e9b872` for every coffee. The main flavour colours only the stripe in the list. The owner does not like red and pink as main colours
+- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. Grind numbers on it are caramel `#e9b872` for every coffee. Open bags are dark cards, closed ones light. The owner does not like red and pink as main colours
 - **Typography**: Sofia Sans Condensed 800 for headings and numbers, Sofia Sans for text, both bundled
 - **Logo**: a flat bean with brain folds, dark brown, cream in the dark theme
 - **Controls**: outlined pills at least 44 px high, one filled button for the main action
-- **Phone**: tabs at the bottom, the grind is visible without scrolling. Check at 360 and 390 px
+- **Screens**: the mode switch is at the top everywhere. Cards fill 1, 2 or 3 columns. The grind is visible without scrolling. Check at 360, 390, 820 and 1440 px
 
 ## API Patterns
 All paths are under `/api`, documentation at `/api/docs`.

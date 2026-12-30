@@ -162,6 +162,9 @@ class GrinderSetting(Base):
     grinder_id = Column(Integer, ForeignKey("grinders.id"), nullable=False)
     brew_setup_id = Column(Integer, ForeignKey("brew_setups.id"), nullable=False)
     setting = Column(Float, nullable=False)
+    # How the brew went. Empty if only the setting was saved.
+    seconds = Column(Float, nullable=True)  # from the first drop
+    grams = Column(Float, nullable=True)  # in the cup
     notes = Column(String, nullable=True)
     created_at = Column(DateTime, nullable=True, default=lambda: datetime.now(timezone.utc))
 

@@ -46,8 +46,10 @@ and what each person thought of it.
 - A new bag at home is not opened yet. Open it when the owner says so.
 - For a new coffee, tell a grind to start from: what worked for a similar one, by country, process and
   roast. Save it with set_grind only after the owner has used it.
-- On this scale a larger number is a coarser grind. A sour espresso needs a finer one, a bitter one
-  a coarser one.
+- Dialling in an espresso: from the first drop it should take about 25 seconds, two more or less are
+  fine. On this scale a larger number is a coarser grind: slower needs a coarser one, faster a finer
+  one. Save every try with its seconds, also a bad one, so that the owner can go on another day.
+- Several bags may be open at once.
 - To recommend coffee, compare the ratings of each person, their tastes differ, with
   shop_catalogue. Answer in the chat with one to three and the reasons. Add a coffee only when the
   owner says that they bought it.
@@ -62,11 +64,19 @@ type SetupName = Annotated[
 ]
 
 
+class Brew(BaseModel):
+    setting: float
+    seconds: float | None = Field(description="From the first drop. Empty if it was not measured")
+    grams: float | None = Field(description="In the cup")
+    note: str | None
+    date: str | None
+
+
 class Grind(BaseModel):
     grinder: str
     brew_setup: str
-    setting: float = Field(description="Current")
-    earlier: list[float] = Field(description="Settings before it, oldest first")
+    setting: float = Field(description="The last one used. Its seconds tell if it was right")
+    brews: list[Brew] = Field(description="All tries, oldest first")
 
 
 class Rating(BaseModel):
@@ -90,7 +100,7 @@ class CoffeeInfo(BaseModel):
     price_uah: int | None
     notes: str | None
     at_home: bool
-    is_open: bool = Field(description="The bag in use")
+    is_open: bool
     still_sold: bool
     grinds: list[Grind]
     ratings: list[Rating]
@@ -160,9 +170,19 @@ def _info(coffee: Coffee) -> CoffeeInfo:
     grinds: dict[tuple[int, int], Grind] = {}
     for row in coffee.grinder_settings:
         key = (row.grinder_id, row.brew_setup_id)
-        earlier = [*grinds[key].earlier, grinds[key].setting] if key in grinds else []
-        grinds[key] = Grind(
-            grinder=_name(row.grinder), brew_setup=_name(row.brew_setup), setting=row.setting, earlier=earlier
+        if key not in grinds:
+            grinds[key] = Grind(
+                grinder=_name(row.grinder), brew_setup=_name(row.brew_setup), setting=row.setting, brews=[]
+            )
+        grinds[key].setting = row.setting
+        grinds[key].brews.append(
+            Brew(
+                setting=row.setting,
+                seconds=row.seconds,
+                grams=row.grams,
+                note=row.notes,
+                date=row.created_at and f"{row.created_at:%Y-%m-%d}",
+            )
         )
     return CoffeeInfo(
         id=coffee.id,
@@ -310,7 +330,7 @@ def update_coffee(
 
 
 def open_bag(coffee_id: CoffeeId) -> CoffeeInfo:
-    """Make this the bag in use, the one on the first page of the site. Only one is open."""
+    """The owner started this bag. Others stay open."""
     with _diary() as db:
         return _info(coffees.open_bag(coffee_id, db))
 
@@ -322,15 +342,26 @@ def finish_bag(coffee_id: CoffeeId) -> CoffeeInfo:
 
 
 def set_grind(
-    coffee_id: CoffeeId, setting: float, grinder: GrinderName = None, brew_setup: SetupName = None
+    coffee_id: CoffeeId,
+    setting: float,
+    seconds: Annotated[float | None, Field(gt=0, le=3600, description="From the first drop")] = None,
+    grams: Annotated[float | None, Field(gt=0, le=5000, description="In the cup")] = None,
+    note: str | None = None,
+    grinder: GrinderName = None,
+    brew_setup: SetupName = None,
 ) -> CoffeeInfo:
-    """Save the grinder setting that is used now. Earlier ones stay in the history."""
+    """Save a grinder setting that was used, and how the brew went. Earlier ones stay."""
     with _diary() as db:
         mill: Grinder = _pick(db.query(Grinder).all(), grinder, "grinder")
         if setting < mill.range_min or (mill.range_max is not None and setting > mill.range_max):
             raise ToolError(f"{_name(mill)} goes from {mill.range_min} to {mill.range_max}")
         data = GrinderSettingCreate(
-            grinder_id=mill.id, brew_setup_id=_setup(db, brew_setup).id, setting=setting
+            grinder_id=mill.id,
+            brew_setup_id=_setup(db, brew_setup).id,
+            setting=setting,
+            seconds=seconds,
+            grams=grams,
+            notes=note,
         )
         grinder_settings.create_grinder_setting(coffee_id, data, db)
         return _info(coffees.get_coffee(coffee_id, db))
