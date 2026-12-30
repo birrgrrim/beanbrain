@@ -1,35 +1,41 @@
+import asyncio
+import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import __version__
-from .database import SessionLocal
+from .backup import backup_dir_for, keep_backed_up
+from .database import SessionLocal, engine
+from .migrate import upgrade_database
 from fastapi.staticfiles import StaticFiles
 
 from .routers import coffees, descriptors, reviews, grinder_settings, tasters, scrape, grinders, brew_setups, origins, roasteries, avatars
 from .seed import seed_database, seed_origins
 
 
-def _run_migrations() -> None:
-    alembic_cfg = Config(os.path.join(os.path.dirname(__file__), "..", "alembic.ini"))
-    command.upgrade(alembic_cfg, "head")
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if not os.environ.get("TESTING"):
-        _run_migrations()
-        db = SessionLocal()
-        try:
-            seed_database(db)
-            seed_origins(db)
-        finally:
-            db.close()
+    if os.environ.get("TESTING"):
+        yield
+        return
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    database_path = Path(engine.url.database).resolve()
+    backup_dir = backup_dir_for(database_path)
+    migration = upgrade_database(database_path, backup_dir)
+    with SessionLocal() as db:
+        seed_database(db)
+        seed_origins(db)
+
+    backups = asyncio.create_task(keep_backed_up(database_path, backup_dir, migration))
     yield
+    backups.cancel()
+    with suppress(asyncio.CancelledError):
+        await backups
 
 
 app = FastAPI(title="BeanBrain", version=__version__, lifespan=lifespan)

@@ -59,7 +59,7 @@ make dev-frontend     # UI at http://localhost:5173
 ### Testing
 
 ```bash
-make test             # 70 backend tests (in-memory SQLite)
+make test             # backend tests
 ```
 
 ### Production Deploy
@@ -71,6 +71,12 @@ make prod-start       # starts backend + frontend
 ```
 
 See the Makefile for `prod-stop` and `prod-backup` targets.
+
+### Backups
+
+The backend copies its database once a day and before every migration to `backups/` next to the database, or to `BACKUP_DIR`. It keeps the 30 newest copies and the first one of every month.
+
+To restore one, stop the backend, replace the database file with the copy and start the backend again.
 
 ## API Documentation
 

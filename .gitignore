@@ -16,6 +16,7 @@ env/
 # SQLite
 *.db
 *.sqlite3
+backups/
 
 # Node
 node_modules/
