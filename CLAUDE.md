@@ -81,8 +81,9 @@ frontend/
 - **Colour**: white or near-black page, espresso ground `#3b2319` for bags. Grind numbers on it are caramel `#e9b872` for every coffee. Open bags are dark cards, closed ones light. The owner does not like red and pink as main colours
 - **Typography**: Sofia Sans Condensed 800 for headings and numbers, Sofia Sans for text, both bundled
 - **Logo**: a flat bean with brain folds, dark brown, cream in the dark theme
+- **Each number has its own look**: a rating is given in ten beans (`Beans`), lists show it as a number. The grind has the turning scale of a grinder (`Collar`), seconds the ring of a stopwatch (`Timer`), what the roastery says about taste has bars. Motion is short and off with `prefers-reduced-motion`
 - **Controls**: outlined pills at least 44 px high, one filled button for the main action
-- **Screens**: the mode switch is at the top everywhere. Cards fill 1, 2 or 3 columns. The grind is visible without scrolling. Check at 360, 390, 820 and 1440 px
+- **Screens**: the mode switch is at the top everywhere. Cards fill 1, 2 or 3 columns. The page of a coffee has the photo, the work and the facts side by side from 1100 px, each on its own ground to the edge of the window. The grind is visible without scrolling. Check at 360, 390, 820 and 1440 px
 
 ## API Patterns
 All paths are under `/api`, documentation at `/api/docs`.

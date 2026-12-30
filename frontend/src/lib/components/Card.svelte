@@ -19,19 +19,15 @@
 		<h3>{coffee.name}</h3>
 		{#if mode === 'buy'}<b class="verdict">{verdictText(coffee)}</b>{/if}
 		<span class="mute">{summary(coffee)}</span>
+		{#if mode === 'buy' && coffee.in_stock}<span class="home">{t('atHome')}</span>{/if}
 	</span>
-	{#if mode === 'brew'}<span class="n"><Num value={next?.value ?? null} /></span>{/if}
+	{#if mode === 'brew'}<span class="n"><Num value={next?.value ?? null} />{#if next?.state}<i>{t(next.state)}</i>{/if}</span>{/if}
 	<span class="foot">
 		<span>
 			{#each store.tasters as { id, name } (id)}
 				<span class="who">{name} <b>{rating(coffee, id)?.rating ?? '–'}</b></span>
 			{/each}
 		</span>
-		{#if mode === 'buy'}
-			{#if coffee.in_stock}<span>{t('atHome')}</span>{/if}
-		{:else if next?.state}
-			<span>{t(next.state)}</span>
-		{/if}
 	</span>
 </a>
 
@@ -65,6 +61,17 @@
 	.n {
 		font-size: 52px;
 		line-height: 0.95;
+	}
+	.n i {
+		display: block;
+		font: 600 14px/1.4 'Sofia Sans', sans-serif;
+	}
+	.n {
+		text-align: right;
+	}
+	.home {
+		font-size: 15px;
+		font-weight: 600;
 	}
 	.foot {
 		grid-column: 1/-1;

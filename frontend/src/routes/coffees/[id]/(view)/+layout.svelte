@@ -13,15 +13,11 @@
 
 	const facts = $derived.by(() => {
 		if (!coffee) return [];
-		const of10 = (value: number | null) => value !== null && t('of10', value);
 		return (
 			[
 				[t('country'), coffee.origin_ref && originName(coffee.origin_ref)],
 				[t('process'), coffee.process],
 				[t('roast'), coffee.roast_level && roastName(coffee.roast_level)],
-				[t('sweetness'), of10(coffee.sweetness)],
-				[t('acidity'), of10(coffee.acidity)],
-				[t('bitterness'), of10(coffee.bitterness)],
 				[t('score'), coffee.score !== null && num(coffee.score)],
 				[t('roastery'), coffee.roastery_ref.name],
 				[t('price'), coffee.price !== null && `${coffee.price} ₴`],
@@ -29,6 +25,13 @@
 			] as [string, string | false | null][]
 		).filter((fact): fact is [string, string] => Boolean(fact[1]));
 	});
+
+	const scales = $derived(
+		(['sweetness', 'acidity', 'bitterness'] as const).flatMap((key) => {
+			const value = coffee?.[key] ?? null;
+			return value === null ? [] : [{ key, value }];
+		})
+	);
 
 	const path = $derived(`/coffees/${page.params.id}`);
 	const tasting = $derived(page.url.pathname.endsWith('/taste'));
@@ -70,62 +73,77 @@
 <svelte:head><title>{coffee?.name ?? t('notFound')} · BeanBrain</title></svelte:head>
 
 {#if coffee}
-	<div class="dark">
-		<div class="w">
-			<a class="back" href={store.list}>← {t(store.list === '/' ? 'brewing' : 'buying')}</a>
-			<div class="page">
-				<div class="info">
-					<div>
-						<h1>{coffee.name}</h1>
-						<p>{summary(coffee)}</p>
+	<div class="whole">
+		<div class="parts">
+			<div class="dark">
+				<div class="w">
+					<a class="back" href={store.list}>← {t(store.list === '/' ? 'brewing' : 'buying')}</a>
+					<div class="page">
+						<div class="info">
+							<div>
+								<h1>{coffee.name}</h1>
+								<p>{summary(coffee)}</p>
+							</div>
+							<div class="bag"><Bag {coffee} /></div>
+							<div class="state">
+								<b>{t(coffee.opened_at ? 'isOpen' : coffee.in_stock ? 'isClosed' : 'isGone')}</b>
+								{#if coffee.opened_at}
+									<button onclick={finish}>{t('finished')}</button>
+								{:else if coffee.in_stock}
+									<button class="fill" onclick={() => openBag(coffee)}>{t('openBag')}</button>
+								{:else}
+									<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
+								{/if}
+							</div>
+						</div>
+						<div class="panel">
+							<!-- Back leads to the list, not through these two. -->
+							<nav class="seg" aria-label={coffee.name} data-sveltekit-replacestate data-sveltekit-noscroll>
+								<a href={path} aria-current={tasting ? undefined : 'page'}>{t('brew')}</a>
+								<a href="{path}/taste" aria-current={tasting ? 'page' : undefined}>{t('taste')}</a>
+							</nav>
+							{@render children()}
+						</div>
 					</div>
-					<div class="bag"><Bag {coffee} /></div>
-					<div class="state">
-						<b>{t(coffee.opened_at ? 'isOpen' : coffee.in_stock ? 'isClosed' : 'isGone')}</b>
-						{#if coffee.opened_at}
-							<button onclick={finish}>{t('finished')}</button>
-						{:else if coffee.in_stock}
-							<button class="fill" onclick={() => openBag(coffee)}>{t('openBag')}</button>
-						{:else}
-							<button class="fill" onclick={buyAgain}>{t('buyAgain')}</button>
+				</div>
+			</div>
+
+			<div class="w side">
+				<section>
+					<h2>{t('about')}</h2>
+					<div class="about">
+						{#if scales.length}
+							<div class="scales">
+								{#each scales as { key, value } (key)}
+									<span>{t(key)}</span>
+									<span class="bar" role="img" aria-label={t('of10', value)}><i style="width:{value * 10}%"></i></span>
+									<b class="n" aria-hidden="true">{value}</b>
+								{/each}
+							</div>
+						{/if}
+						<dl>
+							{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
+						</dl>
+					</div>
+					<div class="acts">
+						<a class="button" href="/coffees/{coffee.id}/edit">{t('edit')}</a>
+						{#if coffee.roastery_url}
+							<button onclick={refresh} disabled={busy}>{t('refresh')}</button>
+							<a href={coffee.roastery_url} target="_blank" rel="noreferrer">{t('onSite')}</a>
 						{/if}
 					</div>
-				</div>
-				<div class="panel">
-					<!-- Back leads to the list, not through these two. -->
-					<nav class="seg" aria-label={coffee.name} data-sveltekit-replacestate data-sveltekit-noscroll>
-						<a href={path} aria-current={tasting ? undefined : 'page'}>{t('brew')}</a>
-						<a href="{path}/taste" aria-current={tasting ? 'page' : undefined}>{t('taste')}</a>
-					</nav>
-					{@render children()}
-				</div>
+					{#if removing}
+						<p class="ask">{t('removeAsk', coffee.name)}</p>
+						<div class="acts">
+							<button class="fill" onclick={remove}>{t('removeYes')}</button>
+							<button onclick={() => (removing = false)}>{t('cancel')}</button>
+						</div>
+					{:else}
+						<button class="quiet remove" onclick={() => (removing = true)}>{t('remove')}</button>
+					{/if}
+				</section>
 			</div>
 		</div>
-	</div>
-
-	<div class="w">
-		<section>
-			<h2>{t('about')}</h2>
-			<dl>
-				{#each facts as [name, value] (name)}<dt>{name}</dt><dd>{value}</dd>{/each}
-			</dl>
-			<div class="acts">
-				<a class="button" href="/coffees/{coffee.id}/edit">{t('edit')}</a>
-				{#if coffee.roastery_url}
-					<button onclick={refresh} disabled={busy}>{t('refresh')}</button>
-					<a href={coffee.roastery_url} target="_blank" rel="noreferrer">{t('onSite')}</a>
-				{/if}
-			</div>
-			{#if removing}
-				<p class="ask">{t('removeAsk', coffee.name)}</p>
-				<div class="acts">
-					<button class="fill" onclick={remove}>{t('removeYes')}</button>
-					<button onclick={() => (removing = false)}>{t('cancel')}</button>
-				</div>
-			{:else}
-				<button class="quiet remove" onclick={() => (removing = true)}>{t('remove')}</button>
-			{/if}
-		</section>
 	</div>
 {:else}
 	<div class="w"><section><h1>{t('notFound')}</h1></section></div>
@@ -187,11 +205,40 @@
 			padding-inline: 32px;
 		}
 	}
+	.about {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+		gap: 20px 56px;
+		align-items: start;
+		margin-top: 14px;
+	}
+	.scales {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) 1.2em;
+		gap: 10px 14px;
+		align-items: center;
+	}
+	.scales .n {
+		font-size: 22px;
+		text-align: right;
+	}
+	.bar {
+		height: 12px;
+		border-radius: 6px;
+		background: var(--line);
+		overflow: hidden;
+	}
+	.bar i {
+		display: block;
+		height: 100%;
+		border-radius: 6px;
+		background: var(--bean);
+	}
 	dl {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		gap: 4px 18px;
-		margin: 14px 0 0;
+		margin: 0;
 	}
 	dt {
 		color: var(--mute);
@@ -200,6 +247,59 @@
 		margin: 0;
 		font-weight: 600;
 		overflow-wrap: anywhere;
+	}
+	/* Three columns on a wide screen. The ground of the outer two goes on to the edges of the window. */
+	@media (min-width: 1100px) {
+		.whole {
+			--gap: clamp(32px, 3.4vw, 48px);
+			overflow: clip;
+			background: var(--ground);
+		}
+		.parts {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 390px);
+			max-width: 1320px;
+			margin: auto;
+			padding-inline: 40px;
+		}
+		.parts .w {
+			margin: 0;
+			padding-inline: 0;
+			width: 100%;
+		}
+		.dark,
+		.side {
+			position: relative;
+			isolation: isolate;
+		}
+		.page {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+			gap: calc(2 * var(--gap));
+			padding-right: var(--gap);
+		}
+		.info {
+			position: relative;
+		}
+		.info::before,
+		.side::before {
+			content: '';
+			position: absolute;
+			z-index: -1;
+		}
+		.info::before {
+			inset: -100vh calc(-1 * var(--gap)) -300vh -100vw;
+			background: var(--ground-deep);
+		}
+		.side::before {
+			inset: 0 -100vw 0 0;
+			background: var(--bg);
+		}
+		.parts .side {
+			padding: 0 0 44px var(--gap);
+		}
+		.side section {
+			padding-top: 72px;
+		}
 	}
 	.ask {
 		margin-top: 20px;

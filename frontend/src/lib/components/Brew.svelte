@@ -3,6 +3,7 @@
 	import { brews, clamp, GOAL, TOLERANCE } from '#lib/grind.ts';
 	import { dayOf, num, t } from '#lib/i18n.svelte.ts';
 	import { change, store } from '#lib/store.svelte.ts';
+	import Collar from './Collar.svelte';
 	import Gear from './Gear.svelte';
 	import Num from './Num.svelte';
 	import ShotForm from './ShotForm.svelte';
@@ -70,13 +71,15 @@
 	{#if recording && value !== null}
 		<ShotForm {coffee} {gear} {value} onclose={reset} />
 	{:else}
-		<div class={['brew', history.length && 'split']}>
+		<div class="brew">
 			<div>
 				<p class="lead">
 					{t('setTo')}
 					{#if next?.state}<span>{t(next.state)}</span>{/if}
 				</p>
+				{#if value !== null}<Collar {value} grinder={gear.grinder} />{/if}
 				<div class="dial">
+					<button class="step" aria-label={t('finer')} onclick={() => move(-1)}>−</button>
 					{#if typing}
 						<input
 							class="n"
@@ -97,10 +100,7 @@
 							onclick={() => (typing = true)}><Num {value} /></button
 						>
 					{/if}
-					<div class="step">
-						<button aria-label={t('coarser')} onclick={() => move(1)}>+</button>
-						<button aria-label={t('finer')} onclick={() => move(-1)}>−</button>
-					</div>
+					<button class="step" aria-label={t('coarser')} onclick={() => move(1)}>+</button>
 				</div>
 				<p>
 					{#if changed && next}
@@ -184,8 +184,7 @@
 		margin-top: 14px;
 	}
 	.brew {
-		display: grid;
-		gap: 8px 48px;
+		max-width: 480px;
 	}
 	.lead {
 		margin-top: 18px;
@@ -202,8 +201,9 @@
 	.dial {
 		display: flex;
 		align-items: center;
-		gap: 28px;
-		margin-block: 4px;
+		justify-content: space-between;
+		gap: 10px;
+		margin-block: -6px 10px;
 	}
 	.number,
 	.dial input {
@@ -212,18 +212,16 @@
 		padding: 0;
 		font-family: var(--display);
 		font-weight: 800;
-		font-size: clamp(120px, 15vw, 200px);
+		font-size: clamp(108px, 32vw, 140px);
 		line-height: 0.88;
 		letter-spacing: -0.02em;
+		text-align: center;
 	}
 	.dial input {
-		width: 3.2ch;
+		width: 2.4ch;
 	}
 	.step {
-		display: grid;
-		gap: 10px;
-	}
-	.step button {
+		flex: none;
 		width: 56px;
 		height: 56px;
 		border-radius: 50%;
@@ -283,15 +281,5 @@
 		margin-left: -7px;
 		border-radius: 50%;
 		background: var(--on-ground);
-	}
-	@media (max-width: 759px) {
-		.dial {
-			justify-content: space-between;
-		}
-	}
-	@media (min-width: 1080px) {
-		.split {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
 	}
 </style>

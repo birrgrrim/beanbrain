@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { api, type Coffee } from '#lib/api.ts';
 	import { brews, GOAL, ownGrind, usualGrams, type Gear } from '#lib/grind.ts';
+	import Timer from './Timer.svelte';
 	import { num, t } from '#lib/i18n.svelte.ts';
 	import { change, store } from '#lib/store.svelte.ts';
 
@@ -59,23 +60,29 @@
 	<p class="lead">{t('grindIs', num(value))}. {t('howLong')}</p>
 	<div class="seconds">
 		<button type="button" aria-label={t('less')} onclick={() => move(-1)}>−</button>
-		<input
-			class="n"
-			type="number"
-			inputmode="decimal"
-			min="1"
-			max="3600"
-			step="any"
-			required
-			aria-label={t('seconds')}
-			bind:value={seconds}
-			onfocus={(e) => e.currentTarget.select()}
-		/>
+		<Timer {seconds} {espresso}>
+			<input
+				class="n"
+				type="number"
+				inputmode="decimal"
+				min="1"
+				max="3600"
+				step="any"
+				required
+				aria-label={t('seconds')}
+				bind:value={seconds}
+				onfocus={(e) => e.currentTarget.select()}
+			/>
+			<span>{t('secondsUnit')}</span>
+		</Timer>
 		<button type="button" aria-label={t('more')} onclick={() => move(1)}>+</button>
 	</div>
 	<div class="two">
 		<label>
-			{t('grams')}
+			<span class="cup">
+				<svg viewBox="0 0 24 20" width="22" aria-hidden="true"><path d="M3 3h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 5h2a2.5 2.5 0 0 1 0 6h-2M2 19h16" /></svg>
+				{t('grams')}
+			</span>
 			<input type="number" inputmode="decimal" min="1" max="5000" step="any" bind:value={grams} />
 		</label>
 		<label>{t('note')}<input bind:value={note} placeholder={t('optional')} /></label>
@@ -88,7 +95,7 @@
 
 <style>
 	form {
-		max-width: 460px;
+		max-width: 480px;
 	}
 	.lead {
 		margin-top: 18px;
@@ -97,6 +104,7 @@
 	.seconds {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 14px;
 		margin-top: 8px;
 	}
@@ -110,10 +118,13 @@
 		line-height: 1;
 	}
 	.seconds input {
-		height: 96px;
+		outline: 0;
+		width: 130px;
+		height: 72px;
+		min-height: 0;
 		border: 0;
 		padding: 0;
-		font: 800 84px/1 var(--display);
+		font: 800 76px/1 var(--display);
 		text-align: center;
 		appearance: textfield;
 	}
@@ -122,9 +133,29 @@
 	}
 	.two {
 		display: grid;
-		grid-template-columns: 110px minmax(0, 1fr);
+		grid-template-columns: 130px minmax(0, 1fr);
 		gap: 12px;
 		margin-top: 12px;
+	}
+	/* The ring of the timer is close, so the focus is a line under the number. */
+	.seconds input:focus-visible {
+		text-decoration: underline 3px;
+		text-underline-offset: 6px;
+	}
+	.seconds span {
+		font-size: 15px;
+		line-height: 1;
+	}
+	.cup {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.cup path {
+		fill: none;
+		stroke: var(--crema);
+		stroke-width: 2;
+		stroke-linecap: round;
 	}
 	label {
 		display: grid;
