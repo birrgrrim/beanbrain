@@ -30,6 +30,7 @@ BREW_METHOD_TYPES = {
     "frenchpress": {"icon": "method-frenchpress.png", "has_basket": False},
     "moka":        {"icon": "method-moka.png",        "has_basket": False},
     "cezve":       {"icon": "method-cezve.png",       "has_basket": False},
+    "dripbag":     {"icon": "method-pourover.png",    "has_basket": False},
 }
 
 

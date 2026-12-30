@@ -46,6 +46,6 @@ def test_list_brew_method_types(client):
     resp = client.get("/brew-method-types")
     assert resp.status_code == 200
     types = resp.json()
-    assert len(types) == 6
+    assert len(types) == 7
     keys = [t["key"] for t in types]
     assert "espresso" in keys and "pourover" in keys

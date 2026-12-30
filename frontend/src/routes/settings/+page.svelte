@@ -108,8 +108,10 @@
 						{#each METHODS as method (method)}<option value={method}>{methodName(method)}</option>{/each}
 					</select>
 				</label>
-				<label>{t('manufacturer')}<input bind:value={draft.manufacturer} required /></label>
-				<label>{t('model')}<input bind:value={draft.model} /></label>
+				{#if draft.method_type !== 'dripbag'}
+					<label>{t('manufacturer')}<input bind:value={draft.manufacturer} required /></label>
+					<label>{t('model')}<input bind:value={draft.model} /></label>
+				{/if}
 				{#if draft.method_type === 'espresso'}
 					<label>{t('basket')}<input type="number" min="1" bind:value={draft.basket_grams} /></label>
 				{/if}

@@ -134,6 +134,9 @@ def test_mistakes_are_explained(assistant, client):
     client.post("/grinders/", json={"manufacturer": "Mill", "model": "B"})
     assert "Which grinder" in assistant.error("set_grind", coffee_id=coffee_id, setting=5)
     assistant.call("set_grind", coffee_id=coffee_id, setting=5, grinder="mill b")
+    client.post("/brew-setups/", json={"method_type": "dripbag", "manufacturer": ""})
+    rated = assistant.call("rate_coffee", coffee_id=coffee_id, person="Alex", rating=9, brew_setup="dripbag")
+    assert ("dripbag", 9) in [(r["brew_setup"], r["rating"]) for r in rated["ratings"]]
     mills = assistant.call("clean_grinder", grinder="mill b", day="2026-01-10", shift=-3)["grinders"]
     assert [m["cleanings"] for m in mills] == [[], [{"date": "2026-01-10", "shift": -3.0}]]
 
