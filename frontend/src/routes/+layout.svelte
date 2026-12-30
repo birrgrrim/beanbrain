@@ -5,7 +5,8 @@
 	import '@fontsource/sofia-sans-condensed/800.css';
 	import '../app.css';
 
-	import { page } from '$app/state';
+	import { beforeNavigate } from '$app/navigation';
+	import { page, updated } from '$app/state';
 	import { api } from '#lib/api.ts';
 	import Logo from '#lib/components/Logo.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
@@ -27,6 +28,11 @@
 		);
 	checkBackups();
 
+	// Opened from the home screen, the site has no reload button. Move to a new version on a tap.
+	beforeNavigate(({ willUnload, to }) => {
+		if (updated.current && !willUnload && to?.url) location.href = to.url.href;
+	});
+
 	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 
 	async function undo() {
@@ -47,6 +53,7 @@
 		if (document.visibilityState !== 'visible') return;
 		store.load();
 		checkBackups();
+		updated.check().catch(() => {});
 	}}
 />
 
@@ -80,7 +87,13 @@
 <footer>
 	<div class="w mute">
 		{#if stale}<p role="alert">{t('backupStale')}</p>{/if}
-		<a href="/settings">{t('settings')}</a>
+		<div class="foot">
+			<a href="/settings">{t('settings')}</a>
+			<div role="group" aria-label={t('language')}>
+				<button aria-pressed={i18n.language === 'uk'} lang="uk" title="Українська" onclick={() => (i18n.language = 'uk')}>УКР</button>
+				<button aria-pressed={i18n.language === 'en'} lang="en" title="English" onclick={() => (i18n.language = 'en')}>ENG</button>
+			</div>
+		</div>
 	</div>
 </footer>
 
@@ -127,6 +140,26 @@
 		margin-top: 44px;
 		border-top: 1px solid var(--line);
 		padding-block: 8px;
+	}
+	.foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	footer button {
+		border: 0;
+		padding: 0 10px;
+		background: none;
+		color: var(--mute);
+		font-weight: 400;
+	}
+	footer button[aria-pressed='true'] {
+		background: none;
+		color: var(--ink);
+		font-weight: 700;
+	}
+	footer button:last-child {
+		margin-right: -10px;
 	}
 	footer a {
 		display: inline-block;

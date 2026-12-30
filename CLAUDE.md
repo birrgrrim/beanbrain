@@ -58,8 +58,8 @@ frontend/
       all/            # All coffee
       coffees/[id]/   # One coffee, edit/
       new/            # Add by link or by hand
-      settings/       # Language, people, grinders, brew setups
-  static/             # Icons
+      settings/       # People, grinders, brew setups, access for Claude, backups
+  static/             # Icons, manifest for the home screen
 ```
 
 ## Key Design Decisions
