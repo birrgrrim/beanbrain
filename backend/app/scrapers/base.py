@@ -12,3 +12,7 @@ class BaseScraper(ABC):
     @abstractmethod
     async def scrape(self, url: str) -> ScrapeResult:
         """Scrape product data from the URL."""
+
+    async def catalogue(self) -> list[ScrapeResult]:
+        """Everything on sale, if the site makes that easy."""
+        return []

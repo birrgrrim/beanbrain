@@ -33,6 +33,7 @@ backend/
     migrate.py        # Applies migrations at startup
     backup.py         # Daily and pre-migration backups
     catalog.py        # Coffees, origins and flavours from a scraped page
+    mcp_server.py     # MCP endpoint at /mcp, calls the router functions
     images.py         # Local copies of photos, only from known hosts
     restore.py        # Replaces the database with a backup
     spa.py            # Serves the built frontend
@@ -61,17 +62,19 @@ frontend/
 ```
 
 ## Key Design Decisions
-- **Reading on the phone comes first** — the app answers "what is the grind for this bag". Adding coffee is rare and moves to Claude over MCP
+- **Reading on the phone comes first** — on the site the owner looks up and sets the grind, and rates coffee during a break. Choosing and adding coffee is done with Claude over MCP
 - **One open bag** — `opened_at`, at most one coffee has it. `in_stock` means at home
 - **Grind history** — `grinder_settings` rows are never updated. The last one for a grinder and brew setup is current
 - **Separate ratings** — one review per person per coffee per brew setup, upsert via PUT. A field that is not sent keeps its value
 - **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
 - **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
 - **Photos** — cropped to the bag and resized from the original on first use, in `images/` of the data directory
-- **MadHeads scraper** — parses SvelteKit embedded data from HTML, retry with exponential backoff on transient errors
+- **MadHeads scraper** — turns the SvelteKit data in the page into JSON (`page_data`), retry with exponential backoff. The first page of the site has the whole catalogue. The slug in a link picks the variant: weight, grind and roast
+- **Same coffee** — `catalog.find_coffee`: the same link, or the same photo and roast. Another roast is another coffee
+- **MCP** — it records what the owner tells. Advice on what to buy stays in the chat, the site does not show it. No tool deletes coffee or ratings. No login, like the site: home network only
 
 ## Design Language
-- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. The main flavour colours the grind number and the stripe in lists
+- **Colour**: white or near-black page, espresso ground `#3b2319` for bags. Grind numbers on it are caramel `#e9b872` for every coffee. The main flavour colours only the stripe in the list. The owner does not like red and pink as main colours
 - **Typography**: Sofia Sans Condensed 800 for headings and numbers, Sofia Sans for text, both bundled
 - **Logo**: a flat bean with brain folds, dark brown, cream in the dark theme
 - **Controls**: outlined pills at least 44 px high, one filled button for the main action
@@ -107,7 +110,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (109 tests), ruff linting
+- Backend: pytest with in-memory SQLite (124 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`

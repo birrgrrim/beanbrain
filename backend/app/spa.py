@@ -7,7 +7,7 @@ from starlette.exceptions import HTTPException
 
 FALLBACK_PAGE = "200.html"
 # Unknown paths under these prefixes are real 404s, not pages.
-NON_PAGE_PREFIXES = {"api", "avatars", "img", "_app"}
+NON_PAGE_PREFIXES = {"api", "mcp", "avatars", "img", "_app"}
 
 
 class SpaStaticFiles(StaticFiles):

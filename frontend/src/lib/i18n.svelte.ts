@@ -23,8 +23,11 @@ const uk = {
 	bitter: 'Гірка',
 	finished: 'Закінчилась',
 	was: 'Було',
-	startOrigin: 'Почни з {0}: так мелеться інша кава з цієї країни.',
-	startAny: 'Почни з {0}: це середній помел решти кави.',
+	sameCountry: 'Інша кава з цієї країни',
+	sameRegion: 'Кава із сусідніх країн',
+	otherCoffee: 'Решта кави',
+	startWith: 'Почни з {0}.',
+	rateIt: 'Оцінити',
 	noGrind: 'Для цього млинка помел ще не записаний.',
 	howWas: 'Як вам ця кава?',
 	done: 'Готово',
@@ -111,7 +114,12 @@ const uk = {
 	aeropress: 'Аеропрес',
 	frenchpress: 'Френч-прес',
 	moka: 'Мока',
-	cezve: 'Джезва'
+	cezve: 'Джезва',
+	claude: 'Доступ для Claude',
+	claudeHint: 'Claude може додавати каву, записувати помел і оцінки та порадити в чаті, що купити. Виконай цю команду на комп’ютері, де є Claude Code:',
+	copy: 'Скопіювати',
+	copied: 'Скопійовано',
+	claudeHome: 'Працює лише вдома, у цій самій мережі.'
 };
 export type Key = keyof typeof uk;
 
@@ -138,8 +146,11 @@ const en: Record<Key, string> = {
 	bitter: 'Bitter',
 	finished: 'Finished',
 	was: 'Before',
-	startOrigin: 'Start with {0}, like your other coffee from this country.',
-	startAny: 'Start with {0}, the middle of all your coffee.',
+	sameCountry: 'Other coffee from this country',
+	sameRegion: 'Coffee from nearby countries',
+	otherCoffee: 'Your other coffee',
+	startWith: 'Start with {0}.',
+	rateIt: 'Rate',
 	noGrind: 'No grind saved for this grinder yet.',
 	howWas: 'How was this coffee?',
 	done: 'Done',
@@ -226,7 +237,12 @@ const en: Record<Key, string> = {
 	aeropress: 'AeroPress',
 	frenchpress: 'French press',
 	moka: 'Moka pot',
-	cezve: 'Cezve'
+	cezve: 'Cezve',
+	claude: 'Access for Claude',
+	claudeHint: 'Claude can add coffee, save grinds and ratings, and advise in the chat what to buy. Run this command on a computer with Claude Code:',
+	copy: 'Copy',
+	copied: 'Copied',
+	claudeHome: 'It works only at home, in the same network.'
 };
 
 export type Language = 'uk' | 'en';

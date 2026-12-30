@@ -18,6 +18,6 @@ export default defineConfig({
 	server: {
 		port: 42002,
 		strictPort: true,
-		proxy: { '/api': api, '/avatars': api }
+		proxy: { '/api': api, '/avatars': api, '/mcp': api }
 	}
 });

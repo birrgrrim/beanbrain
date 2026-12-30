@@ -2,13 +2,25 @@
 	import { api, METHODS, type BrewSetup, type Grinder, type Taster } from '#lib/api.ts';
 	import Records from '#lib/components/Records.svelte';
 	import { i18n, methodName, t } from '#lib/i18n.svelte.ts';
-	import { equipmentName, setupName, store } from '#lib/store.svelte.ts';
+	import { equipmentName, setupName, store, toast } from '#lib/store.svelte.ts';
 
 	let version = $state('');
 	api.version().then(
 		(answer) => (version = answer.version),
 		() => {}
 	);
+
+	const command = `claude mcp add --scope user --transport http beanbrain ${location.origin}/mcp`;
+	let commandLine = $state<HTMLElement>();
+	async function copy() {
+		try {
+			await navigator.clipboard.writeText(command);
+			toast.say(t('copied'));
+		} catch {
+			// Not allowed without HTTPS. Select it, so that it can be copied by hand.
+			if (commandLine) getSelection()?.selectAllChildren(commandLine);
+		}
+	}
 
 	/** Creates or updates, depending on whether there is an id. */
 	const saver =
@@ -98,5 +110,28 @@
 		{/snippet}
 	</Records>
 
+	<section>
+		<h2>{t('claude')}</h2>
+		<p class="hint">{t('claudeHint')}</p>
+		<pre bind:this={commandLine}>{command}</pre>
+		<p class="mute">{t('claudeHome')}</p>
+		<div class="acts"><button onclick={copy}>{t('copy')}</button></div>
+	</section>
+
 	{#if version}<section class="mute">BeanBrain {version}</section>{/if}
 </div>
+
+<style>
+	.hint {
+		margin-top: 8px;
+	}
+	pre {
+		background: var(--soft);
+		border-radius: 12px;
+		padding: 12px 16px;
+		margin: 12px 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		font-size: 15px;
+	}
+</style>

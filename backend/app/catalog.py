@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from .models import Coffee, Descriptor, Origin, Roastery
@@ -82,6 +82,7 @@ def apply_scrape(db: Session, coffee: Coffee, result: ScrapeResult) -> None:
     coffee.roaster_comment = result.roaster_comment or coffee.roaster_comment
     coffee.price = result.price
     coffee.price_wholesale = result.price_wholesale
+    coffee.in_store = result.available
     coffee.fetched_at = datetime.now(timezone.utc)
     if coffee.origin_id is None:
         coffee.origin_ref = find_origin(db, result.origin)
@@ -90,14 +91,22 @@ def apply_scrape(db: Session, coffee: Coffee, result: ScrapeResult) -> None:
         coffee.roastery_descriptors = find_descriptors(db, names, result.flavor_descriptors.get("uk"))
 
 
+def find_coffee(db: Session, result: ScrapeResult) -> Coffee | None:
+    """The coffee we already have. A shop has many links to one: for each weight and grind.
+
+    The photo is the same for all of them. Another roast is another coffee, it needs its own grind.
+    """
+    same = func.lower(Coffee.roastery_url) == result.roastery_url.lower()
+    if result.image_url:
+        same = or_(
+            same, and_(Coffee.image_url == result.image_url, Coffee.roast_level == result.roast_level)
+        )
+    return db.query(Coffee).filter(same).order_by(Coffee.id).first()
+
+
 def add_from_scrape(db: Session, result: ScrapeResult) -> Coffee:
     """The coffee on this page. Buying it again does not make a second one."""
-    coffee = (
-        db.query(Coffee)
-        .filter(func.lower(Coffee.roastery_url) == result.roastery_url.lower())
-        .order_by(Coffee.id)
-        .first()
-    )
+    coffee = find_coffee(db, result)
     if coffee is None:
         coffee = Coffee(
             name=result.name,

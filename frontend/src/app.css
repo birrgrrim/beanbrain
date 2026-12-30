@@ -7,6 +7,7 @@
 	--soft: light-dark(#f5f1ef, #241b18);
 	--ground: #3b2319;
 	--on-ground: #f9ede1;
+	--crema: #e9b872;
 	--display: 'Sofia Sans Condensed', 'Arial Narrow', sans-serif;
 }
 * {
@@ -141,7 +142,7 @@ section {
 	color: var(--ground);
 }
 .dark .n {
-	color: var(--num, inherit);
+	color: var(--crema);
 }
 .fields {
 	display: grid;

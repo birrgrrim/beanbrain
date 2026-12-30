@@ -284,6 +284,8 @@ class ScrapeResult(BaseModel):
     bitterness: int | None = None
     price: int | None = None
     price_wholesale: int | None = None
+    weight: int | None = None  # grams
+    available: bool = True  # still sold
     flavor_descriptors: dict[str, list[str]] = {}
     name_i18n: dict[str, str] = {}
     roaster_comment: dict[str, str] = {}

@@ -19,17 +19,42 @@ export function clamp(value: number, { range_min, range_max }: Grinder): number 
 	return round(Math.min(range_max ?? Infinity, Math.max(range_min, value)));
 }
 
-/** Where to start with a new coffee: the middle setting of the most similar ones. */
+// Neighbours grow similar coffee. Other countries are compared only with themselves.
+const REGIONS = [
+	['Ethiopia', 'Kenya', 'Tanzania', 'Rwanda', 'Burundi', 'Uganda', 'DR Congo', 'Yemen'],
+	['Costa Rica', 'Guatemala', 'Honduras', 'El Salvador', 'Nicaragua', 'Panama', 'Mexico', 'Jamaica'],
+	['Colombia', 'Brazil', 'Peru', 'Bolivia', 'Ecuador'],
+	['Indonesia', 'Bali', 'Sumatra', 'Java', 'Sulawesi', 'Papua New Guinea', 'Philippines'],
+	['Vietnam', 'India', 'Myanmar', 'Thailand', 'China', 'Yunnan']
+];
+const regionOf = (coffee: Coffee) =>
+	REGIONS.find((countries) => countries.includes(coffee.origin_ref?.name_en ?? ''));
+
+export interface Suggestion {
+	value: number;
+	from: 'country' | 'region' | 'all';
+	coffees: { coffee: Coffee; setting: number }[];
+}
+
+/** Where to start with a new coffee: the middle setting of the closest ones, and which they are. */
 export function suggestGrind(
 	coffee: Coffee,
 	all: Coffee[],
 	grinder?: number,
 	setup?: number
-): { value: number; origin: boolean } | null {
-	const known = all.filter((c) => c.id !== coffee.id && currentGrind(c, grinder, setup) !== null);
-	const sameOrigin = known.filter((c) => coffee.origin_id !== null && c.origin_id === coffee.origin_id);
-	const similar = sameOrigin.length ? sameOrigin : known;
-	if (!similar.length) return null;
-	const values = similar.map((c) => currentGrind(c, grinder, setup)!).sort((a, b) => a - b);
-	return { value: values[Math.floor((values.length - 1) / 2)], origin: sameOrigin.length > 0 };
+): Suggestion | null {
+	const known = all.flatMap((other) => {
+		const setting = currentGrind(other, grinder, setup);
+		return other.id === coffee.id || setting === null ? [] : [{ coffee: other, setting }];
+	});
+	const region = regionOf(coffee);
+	const groups: [Suggestion['from'], typeof known][] = [
+		['country', known.filter((k) => coffee.origin_id !== null && k.coffee.origin_id === coffee.origin_id)],
+		['region', known.filter((k) => region && regionOf(k.coffee) === region)],
+		['all', known]
+	];
+	const found = groups.find(([, group]) => group.length);
+	if (!found) return null;
+	const coffees = [...found[1]].sort((a, b) => a.setting - b.setting);
+	return { value: coffees[Math.floor((coffees.length - 1) / 2)].setting, from: found[0], coffees };
 }

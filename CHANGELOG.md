@@ -8,8 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- MCP server at `/mcp`: Claude can add bags, open and finish them, save grinds and ratings, and read the catalogue of the shop
+- Rating the open bag from the first page, without finishing it
+- Setting the grind of any coffee on its page
 - New interface: the open bag with a large grind setting, bags at home, a list of all coffee, a page for each coffee
-- Opening and finishing a bag, history of grind settings, a suggested setting for new coffee
+- Opening and finishing a bag, history of grind settings, for new coffee the settings of others from the same country or its neighbours
 - Adding a coffee with one link. Buying the same one again does not make a second record
 - Undo after every change except deleting and updating from the site
 - Dark theme
@@ -31,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The hand-drawn interface: sidebar, filters, equipment pages, avatars on screen
 
 ### Fixed
+- A coffee sold with two roasts was saved with the wrong one. The link decides now, also for the price and weight
+- Another link to the same coffee, for a different weight or grind, made a second record
+- Hoodies and gift cards were read as coffee
+- "In store" is updated when a coffee is updated from the site
 - More than half of the flavours were lost when reading a coffee, also because the site mixes Cyrillic letters into English words
 - Rating a coffee again erased its comment if none was sent
 - Backend could not start with an empty database, because the baseline migration created no tables
