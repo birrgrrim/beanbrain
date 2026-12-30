@@ -12,6 +12,7 @@ A personal coffee tracking tool for coffee enthusiasts. Track your beans, grinde
 - **A place to start** — a new coffee gets the setting of others from the same country
 - **Ratings per person** — each person rates a bag when it is finished, and the list sorts by either taste
 - **Adding by link** — name, flavours, origin and a sharp photo come from the roastery's page (MadHeads for now)
+- **Claude** — over MCP it adds bags, saves grinds and ratings, and suggests what to buy next
 - **Any equipment** — several grinders and ways to brew, with separate settings. The choice is hidden while there is only one
 - **Ukrainian and English**, light and dark
 
@@ -59,6 +60,18 @@ make deploy HOST=name # installs the current commit on a server over SSH
 
 See [deployment](docs/DEPLOY.md).
 
+### Claude
+
+BeanBrain is an MCP server at `/mcp`. The settings page shows the command that connects Claude Code:
+
+```bash
+claude mcp add --scope user --transport http beanbrain http://YOUR-ADDRESS/mcp
+```
+
+Then say what happened: "we finished the Geisha, 9 from me, 8 from Kate, too sour. Opened the Coloreteada at 16.5". What Claude suggests to buy waits on the first page for your answer. It cannot delete coffee or ratings.
+
+Like the site, this has no login. Keep both inside your home network.
+
 ### Backups
 
 The backend copies its database once a day and before every migration to `data/backups/`. It keeps the 30 newest copies and the first one of every month.
@@ -81,6 +94,7 @@ beanbrain/
 │   │   ├── schemas.py     # Pydantic schemas
 │   │   ├── catalog.py     # Coffees from what a roastery's site says
 │   │   ├── images.py      # Local copies of photos
+│   │   ├── mcp_server.py  # Tools for Claude
 │   │   ├── database.py    # SQLite engine & session
 │   │   ├── seed.py        # Seed data (80+ descriptors, 36 origins)
 │   │   ├── routers/       # API endpoints

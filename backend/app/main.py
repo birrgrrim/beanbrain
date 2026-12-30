@@ -5,11 +5,13 @@ from contextlib import asynccontextmanager, suppress
 
 from fastapi import APIRouter, FastAPI
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Route
 
 from . import __version__
 from .backup import keep_backed_up
 from .config import AVATAR_DIR, BACKUP_DIR, DATA_DIR, DATABASE_PATH, FRONTEND_DIR
 from .database import SessionLocal
+from .mcp_server import handle_mcp, running_mcp
 from .migrate import upgrade_database
 from .routers import (
     avatars,
@@ -22,6 +24,7 @@ from .routers import (
     reviews,
     roasteries,
     scrape,
+    suggestions,
     tasters,
 )
 from .seed import seed_database, seed_descriptor_names, seed_origins
@@ -33,7 +36,8 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.environ.get("TESTING"):
-        yield
+        async with running_mcp(app):
+            yield
         return
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -45,7 +49,8 @@ async def lifespan(app: FastAPI):
         seed_descriptor_names(db)
 
     backups = asyncio.create_task(keep_backed_up(DATABASE_PATH, BACKUP_DIR, migration))
-    yield
+    async with running_mcp(app):
+        yield
     backups.cancel()
     with suppress(asyncio.CancelledError):
         await backups
@@ -72,6 +77,7 @@ for module in (
     roasteries,
     tasters,
     scrape,
+    suggestions,
     avatars,
 ):
     api.include_router(module.router)
@@ -83,6 +89,8 @@ def health():
 
 
 app.include_router(api)
+# Not a mount, which would match only "/mcp/".
+app.router.routes.append(Route("/mcp", handle_mcp))
 AVATAR_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/avatars", StaticFiles(directory=AVATAR_DIR), name="avatars")
 app.mount("/", SpaStaticFiles(directory=FRONTEND_DIR, html=True, check_dir=False), name="frontend")

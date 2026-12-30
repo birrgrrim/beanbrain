@@ -111,7 +111,17 @@ const uk = {
 	aeropress: 'Аеропрес',
 	frenchpress: 'Френч-прес',
 	moka: 'Мока',
-	cezve: 'Джезва'
+	cezve: 'Джезва',
+	suggests: 'Claude пропонує',
+	bought: 'Купив',
+	dismiss: 'Не цікаво',
+	inShop: 'У магазині',
+	saidDismissed: 'Пропозицію прибрано',
+	claude: 'Доступ для Claude',
+	claudeHint: 'Claude може додавати каву, записувати помел і оцінки та радити, що купити. Виконай цю команду на комп’ютері, де є Claude Code:',
+	copy: 'Скопіювати',
+	copied: 'Скопійовано',
+	claudeHome: 'Працює лише вдома, у цій самій мережі.'
 };
 export type Key = keyof typeof uk;
 
@@ -226,7 +236,17 @@ const en: Record<Key, string> = {
 	aeropress: 'AeroPress',
 	frenchpress: 'French press',
 	moka: 'Moka pot',
-	cezve: 'Cezve'
+	cezve: 'Cezve',
+	suggests: 'Claude suggests',
+	bought: 'Bought it',
+	dismiss: 'Not for me',
+	inShop: 'In the shop',
+	saidDismissed: 'Suggestion removed',
+	claude: 'Access for Claude',
+	claudeHint: 'Claude can add coffee, save grinds and ratings, and advise what to buy. Run this command on a computer with Claude Code:',
+	copy: 'Copy',
+	copied: 'Copied',
+	claudeHome: 'It works only at home, in the same network.'
 };
 
 export type Language = 'uk' | 'en';

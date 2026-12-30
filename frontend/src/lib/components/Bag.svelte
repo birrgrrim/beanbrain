@@ -1,9 +1,10 @@
 <script lang="ts">
-	import type { Coffee } from '#lib/api.ts';
-
-	let { coffee }: { coffee: Coffee } = $props();
+	let {
+		coffee,
+		from = 'coffees'
+	}: { coffee: { id: number; image_url: string | null }; from?: 'coffees' | 'suggestions' } = $props();
 	let failed = $state<string | null>(null);
-	const src = $derived(coffee.image_url && `/api/coffees/${coffee.id}/image`);
+	const src = $derived(coffee.image_url && `/api/${from}/${coffee.id}/image`);
 </script>
 
 <!-- The name is always beside the photo. -->

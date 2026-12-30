@@ -72,6 +72,20 @@ export interface Coffee {
 	reviews: Review[];
 	grinder_settings: GrindSetting[];
 }
+/** Coffee on sale that an assistant proposes to buy. */
+export interface Suggestion {
+	id: number;
+	reason: string;
+	coffee: {
+		name: string;
+		origin: string | null;
+		roast_level: string | null;
+		price: number | null;
+		roastery_url: string;
+		image_url: string | null;
+		flavor_descriptors: { en?: string[]; uk?: string[] };
+	};
+}
 export type CoffeeInput = Partial<
 	Pick<
 		Coffee,
@@ -132,6 +146,11 @@ export const api = {
 			request<Review>('PUT', `/coffees/${id}/reviews/`, data),
 		removeReview: (id: number, review: number) =>
 			request<void>('DELETE', `/coffees/${id}/reviews/${review}`)
+	},
+	suggestions: {
+		list: list<Suggestion>('/suggestions/'),
+		bought: (id: number) => request<Coffee>('POST', `/suggestions/${id}/bought`),
+		dismiss: (id: number) => request<void>('DELETE', `/suggestions/${id}`)
 	},
 	tasters: records<Taster>('/tasters/'),
 	grinders: records<Grinder>('/grinders/'),

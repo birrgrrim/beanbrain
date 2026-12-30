@@ -3,6 +3,7 @@
 	import Dial from '#lib/components/Dial.svelte';
 	import Num from '#lib/components/Num.svelte';
 	import RatingsForm from '#lib/components/RatingsForm.svelte';
+	import Suggestions from '#lib/components/Suggestions.svelte';
 	import { coffeeStyle } from '#lib/flavours.ts';
 	import { currentGrind } from '#lib/grind.ts';
 	import { t } from '#lib/i18n.svelte.ts';
@@ -75,6 +76,7 @@
 			<div class="acts"><a class="button fill" href="/new">{t('addCoffee')}</a></div>
 		{/if}
 	</section>
+	<Suggestions />
 </div>
 
 <style>

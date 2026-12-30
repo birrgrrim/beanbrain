@@ -33,6 +33,7 @@ backend/
     migrate.py        # Applies migrations at startup
     backup.py         # Daily and pre-migration backups
     catalog.py        # Coffees, origins and flavours from a scraped page
+    mcp_server.py     # MCP endpoint at /mcp, calls the router functions
     images.py         # Local copies of photos, only from known hosts
     restore.py        # Replaces the database with a backup
     spa.py            # Serves the built frontend
@@ -68,7 +69,9 @@ frontend/
 - **Equipment stays out of the way** — a choice of grinder or brew setup appears only if there are several (localStorage)
 - **Flavours** — matched by the Ukrainian name first, then the English one. Unknown ones are created
 - **Photos** — cropped to the bag and resized from the original on first use, in `images/` of the data directory
-- **MadHeads scraper** — parses SvelteKit embedded data from HTML, retry with exponential backoff on transient errors
+- **MadHeads scraper** — turns the SvelteKit data in the page into JSON (`page_data`), retry with exponential backoff. The first page of the site has the whole catalogue. The slug in a link picks the variant: weight, grind and roast
+- **Same coffee** — `catalog.find_coffee`: the same link, or the same photo and roast. Another roast is another coffee
+- **MCP** — what the owner tells is recorded directly, what the assistant recommends goes to `suggestions` and waits. No tool deletes coffee or ratings. No login, like the site: home network only
 
 ## Design Language
 - **Colour**: white or near-black page, espresso ground `#3b2319` for bags. The main flavour colours the grind number and the stripe in lists
@@ -86,6 +89,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - Roasteries: `GET/POST/PUT/DELETE /roasteries/`, `POST /roasteries/{id}/refresh`
 - Scrape: `GET /scrape/?url=...`
 - Bags: `POST /coffees/from-url`, `POST /coffees/{id}/open`, `POST /coffees/{id}/finish`, `GET /coffees/{id}/image`
+- Suggestions: `GET /suggestions/`, `POST /suggestions/{id}/bought`, `DELETE /suggestions/{id}`
 
 ## Database Migrations
 - **Tool**: Alembic with `render_as_batch=True` (required for SQLite)
@@ -107,7 +111,7 @@ All paths are under `/api`, documentation at `/api/docs`.
 - **Drift**: `test_migrations.py` fails if the models and the migrated schema differ
 
 ## Testing
-- Backend: pytest with in-memory SQLite (109 tests), ruff linting
+- Backend: pytest with in-memory SQLite (125 tests), ruff linting
 - Frontend: vitest, svelte-check type validation + production build verification
 - Run: `cd backend && uv run pytest tests/ -v`
 - Lint: `cd backend && uv run ruff check .`

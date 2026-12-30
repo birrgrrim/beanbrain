@@ -25,7 +25,7 @@ def run(database, sql):
 
 def test_empty_database_gets_the_schema_of_the_models(paths):
     database, backups = paths
-    assert upgrade_database(database, backups) == 7
+    assert upgrade_database(database, backups) == 8
     command.check(alembic_config(database))  # Raises if the models differ.
     assert not backups.exists()  # There was nothing to back up.
 
