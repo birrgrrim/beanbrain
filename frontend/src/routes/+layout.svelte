@@ -1,17 +1,166 @@
 <script lang="ts">
+	import '@fontsource/sofia-sans/400.css';
+	import '@fontsource/sofia-sans/600.css';
+	import '@fontsource/sofia-sans/700.css';
+	import '@fontsource/sofia-sans-condensed/800.css';
 	import '../app.css';
 
+	import { page } from '$app/state';
+	import Logo from '#lib/components/Logo.svelte';
+	import { i18n, t } from '#lib/i18n.svelte.ts';
+	import { store, toast } from '#lib/store.svelte.ts';
+
 	let { children } = $props();
+
+	store.load();
+
+	$effect(() => {
+		document.documentElement.lang = i18n.language;
+	});
+
+	const here = (path: string) => (page.url.pathname === path ? 'page' : undefined);
+
+	async function undo() {
+		const action = toast.undo;
+		toast.hide();
+		try {
+			await action?.();
+		} catch (error) {
+			toast.say(t('failed', (error as Error).message));
+		}
+		await store.load();
+	}
 </script>
 
-<svelte:head>
-	<title>BeanBrain</title>
-	<link rel="icon" type="image/png" href="/favicon.png" />
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&display=swap" rel="stylesheet" />
-</svelte:head>
+<!-- The phone keeps the page open for days, and the other person may have changed something. -->
+<svelte:document
+	onvisibilitychange={() => {
+		if (document.visibilityState === 'visible') store.load();
+	}}
+/>
 
-<div class="min-h-screen bg-parchment text-stone-800" style="font-family: 'DM Sans', sans-serif;">
-	{@render children()}
+<header>
+	<div class="w">
+		<a class="brand" href="/"><Logo /><b>BeanBrain</b></a>
+		<nav aria-label={t('pages')}>
+			<a href="/" aria-current={here('/')}>{t('home')}</a>
+			<a href="/all" aria-current={here('/all')}>{t('all')}</a>
+		</nav>
+	</div>
+</header>
+
+<main>
+	{#if store.status === 'ready'}
+		{@render children()}
+	{:else}
+		<div class="w">
+			<section>
+				{#if store.status === 'failed'}
+					<h1>{t('offline')}</h1>
+					<div class="acts"><button class="fill" onclick={() => store.load()}>{t('retry')}</button></div>
+				{:else}
+					<p class="mute">{t('loading')}</p>
+				{/if}
+			</section>
+		</div>
+	{/if}
+</main>
+
+<footer>
+	<div class="w mute"><a href="/settings">{t('settings')}</a></div>
+</footer>
+
+<div class={['toast', toast.text && 'shown']} role="status">
+	{#if toast.text}
+		<span>{toast.text}</span>
+		{#if toast.undo}<button onclick={undo}>{t('undo')}</button>{/if}
+	{/if}
 </div>
+
+<style>
+	header .w {
+		display: flex;
+		align-items: center;
+		height: 64px;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		text-decoration: none;
+	}
+	.brand b {
+		font: 800 24px var(--display);
+	}
+	nav {
+		margin-left: auto;
+		display: flex;
+		gap: 4px;
+	}
+	nav a {
+		padding: 10px 16px;
+		min-height: 44px;
+		border-radius: 22px;
+		text-decoration: none;
+		font-weight: 600;
+		line-height: 24px;
+	}
+	nav a[aria-current] {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	footer {
+		margin-top: 44px;
+		border-top: 1px solid var(--line);
+		padding-block: 8px;
+	}
+	footer a {
+		display: inline-block;
+		padding-block: 10px;
+	}
+	.toast {
+		display: none;
+		position: fixed;
+		left: 50%;
+		bottom: 24px;
+		transform: translateX(-50%);
+		background: var(--ink);
+		color: var(--bg);
+		border-radius: 26px;
+		padding: 4px 8px 4px 20px;
+		min-height: 52px;
+		align-items: center;
+		gap: 8px;
+		width: max-content;
+		max-width: calc(100vw - 32px);
+		z-index: 5;
+	}
+	.toast.shown {
+		display: flex;
+	}
+	.toast button {
+		border: 0;
+		text-decoration: underline;
+		padding: 0 12px;
+	}
+	@media (max-width: 700px) {
+		nav {
+			position: fixed;
+			inset: auto 0 0;
+			background: var(--bg);
+			border-top: 1px solid var(--line);
+			padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+			z-index: 4;
+		}
+		nav a {
+			flex: 1;
+			text-align: center;
+		}
+		footer {
+			padding-bottom: calc(84px + env(safe-area-inset-bottom));
+		}
+		.toast {
+			bottom: calc(84px + env(safe-area-inset-bottom));
+		}
+	}
+</style>

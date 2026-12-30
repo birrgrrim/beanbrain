@@ -41,6 +41,86 @@ DESCRIPTORS = {
     ],
 }
 
+DESCRIPTORS_UK = {
+    "Berry": "Ягоди",
+    "Blueberry": "Чорниця",
+    "Strawberry": "Полуниця",
+    "Raspberry": "Малина",
+    "Blackberry": "Ожина",
+    "Citrus": "Цитрус",
+    "Lemon": "Лимон",
+    "Orange": "Апельсин",
+    "Grapefruit": "Грейпфрут",
+    "Lime": "Лайм",
+    "Stone Fruit": "Кісточкові",
+    "Peach": "Персик",
+    "Apricot": "Абрикос",
+    "Plum": "Слива",
+    "Cherry": "Вишня",
+    "Tropical": "Тропічні фрукти",
+    "Mango": "Манго",
+    "Pineapple": "Ананас",
+    "Passionfruit": "Маракуя",
+    "Apple": "Яблуко",
+    "Grape": "Виноград",
+    "Dried Fruit": "Сухофрукти",
+    "Raisin": "Родзинки",
+    "Chocolate": "Шоколад",
+    "Dark Chocolate": "Чорний шоколад",
+    "Milk Chocolate": "Молочний шоколад",
+    "Cocoa": "Какао",
+    "Caramel": "Карамель",
+    "Brown Sugar": "Коричневий цукор",
+    "Honey": "Мед",
+    "Maple Syrup": "Кленовий сироп",
+    "Molasses": "Меляса",
+    "Vanilla": "Ваніль",
+    "Toffee": "Іриска",
+    "Butterscotch": "Вершкова карамель",
+    "Cookies": "Печиво",
+    "Almond": "Мигдаль",
+    "Hazelnut": "Фундук",
+    "Walnut": "Волоський горіх",
+    "Peanut": "Арахіс",
+    "Cashew": "Кеш'ю",
+    "Cinnamon": "Кориця",
+    "Clove": "Гвоздика",
+    "Nutmeg": "Мускатний горіх",
+    "Cardamom": "Кардамон",
+    "Black Pepper": "Чорний перець",
+    "Ginger": "Імбир",
+    "Jasmine": "Жасмин",
+    "Rose": "Троянда",
+    "Lavender": "Лаванда",
+    "Hibiscus": "Гібіскус",
+    "Chamomile": "Ромашка",
+    "Tea-like": "Чайний",
+    "Mint": "М'ята",
+    "Sage": "Шавлія",
+    "Basil": "Базилік",
+    "Tobacco": "Тютюн",
+    "Smoky": "Димний",
+    "Ashy": "Попелястий",
+    "Burnt": "Палений",
+    "Toasty": "Підсмажений хліб",
+    "Roasted Nuts": "Смажені горіхи",
+    "Earthy": "Землистий",
+    "Woody": "Деревний",
+    "Mushroom": "Гриби",
+    "Cedar": "Кедр",
+    "Leather": "Шкіра",
+    "Winey": "Винний",
+    "Fermented": "Ферментований",
+    "Vinegar": "Оцет",
+    "Sour": "Кислий",
+    "Buttery": "Вершковий",
+    "Creamy": "Кремовий",
+    "Syrupy": "Сиропний",
+    "Clean": "Чистий",
+    "Bright": "Яскравий",
+    "Complex": "Складний",
+}
+
 # (name_en, name_uk, flag)  — flag is None for regions
 ORIGINS = [
     # Africa
@@ -95,7 +175,7 @@ def seed_database(db: Session) -> None:
 
     for category, names in DESCRIPTORS.items():
         for name in names:
-            db.add(Descriptor(name=name, category=category))
+            db.add(Descriptor(name=name, name_uk=DESCRIPTORS_UK[name], category=category))
 
 
     for name_en, name_uk, flag in ORIGINS:
@@ -120,3 +200,10 @@ def seed_origins(db: Session) -> None:
             changed = True
     if changed:
         db.commit()
+
+
+def seed_descriptor_names(db: Session) -> None:
+    """Adds the Ukrainian names to descriptors made before there were any."""
+    for descriptor in db.query(Descriptor).filter(Descriptor.name_uk.is_(None)):
+        descriptor.name_uk = DESCRIPTORS_UK.get(descriptor.name)
+    db.commit()

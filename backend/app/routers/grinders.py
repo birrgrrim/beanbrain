@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import Grinder, GrinderSetting
 from ..schemas import GrinderCreate, GrinderOut, GrinderUpdate
-from ._helpers import get_or_404
+from ._helpers import get_or_404, refuse_if_used
 
 router = APIRouter(prefix="/grinders", tags=["grinders"])
 
@@ -44,5 +44,6 @@ def grinder_dependents(grinder_id: int, db: Session = Depends(get_db)):
 @router.delete("/{grinder_id}", status_code=204)
 def delete_grinder(grinder_id: int, db: Session = Depends(get_db)):
     grinder = get_or_404(db, Grinder, grinder_id, "Grinder not found")
+    refuse_if_used(**grinder_dependents(grinder_id, db))
     db.delete(grinder)
     db.commit()

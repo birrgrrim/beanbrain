@@ -73,6 +73,7 @@ class Coffee(Base):
     price_wholesale = Column(Integer, nullable=True)  # bulk/discount price (whole UAH)
     in_stock = Column(Boolean, default=False)   # at home right now
     in_store = Column(Boolean, default=True)    # available at roastery
+    opened_at = Column(DateTime, nullable=True)  # the bag in use, at most one
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, nullable=True)
     fetched_at = Column(DateTime, nullable=True)
@@ -81,7 +82,10 @@ class Coffee(Base):
     roastery_ref = relationship("Roastery")
     roastery_descriptors = relationship("Descriptor", secondary=coffee_descriptor)
     reviews = relationship("Review", back_populates="coffee", cascade="all, delete-orphan")
-    grinder_settings = relationship("GrinderSetting", back_populates="coffee", cascade="all, delete-orphan")
+    # Oldest first. The last one for a grinder and brew setup is current, the others are its history.
+    grinder_settings = relationship(
+        "GrinderSetting", back_populates="coffee", cascade="all, delete-orphan", order_by="GrinderSetting.id"
+    )
 
 
 class Descriptor(Base):
@@ -89,6 +93,7 @@ class Descriptor(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False, unique=True)
+    name_uk = Column(String, nullable=True)
     category = Column(String, nullable=False)
 
 
@@ -158,6 +163,7 @@ class GrinderSetting(Base):
     brew_setup_id = Column(Integer, ForeignKey("brew_setups.id"), nullable=False)
     setting = Column(Float, nullable=False)
     notes = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=True, default=lambda: datetime.now(timezone.utc))
 
     coffee = relationship("Coffee", back_populates="grinder_settings")
     grinder = relationship("Grinder", back_populates="grinder_settings")

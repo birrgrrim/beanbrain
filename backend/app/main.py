@@ -24,7 +24,7 @@ from .routers import (
     scrape,
     tasters,
 )
-from .seed import seed_database, seed_origins
+from .seed import seed_database, seed_descriptor_names, seed_origins
 from .spa import SpaStaticFiles
 
 logger = logging.getLogger(__name__)
@@ -42,6 +42,7 @@ async def lifespan(app: FastAPI):
     with SessionLocal() as db:
         seed_database(db)
         seed_origins(db)
+        seed_descriptor_names(db)
 
     backups = asyncio.create_task(keep_backed_up(DATABASE_PATH, BACKUP_DIR, migration))
     yield

@@ -1,12 +1,11 @@
 import asyncio
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from ..catalog import apply_scrape
 from ..database import get_db
-from ..models import Coffee, Descriptor, Roastery
+from ..models import Coffee, Roastery
 from ..schemas import RoasteryCreate, RoasteryOut, RoasteryUpdate
 from ..scrapers.registry import scrape_url
 from ._helpers import get_or_404
@@ -53,27 +52,7 @@ async def refresh_roastery_coffees(roastery_id: int, db: Session = Depends(get_d
             await asyncio.sleep(3)  # polite delay between requests
         try:
             result = await scrape_url(coffee.roastery_url)
-            coffee.name = result.name or coffee.name
-            coffee.process = result.process
-            coffee.roast_level = result.roast_level
-            coffee.image_url = result.image_url
-            coffee.score = result.score
-            coffee.sweetness = result.sweetness
-            coffee.acidity = result.acidity
-            coffee.bitterness = result.bitterness
-            coffee.roaster_comment = result.roaster_comment or coffee.roaster_comment
-            coffee.price = result.price
-            coffee.price_wholesale = result.price_wholesale
-            coffee.fetched_at = datetime.now(timezone.utc)
-
-            if result.flavor_descriptors:
-                en_descriptors = result.flavor_descriptors.get("en", [])
-                if en_descriptors:
-                    matched = db.query(Descriptor).filter(
-                        func.lower(Descriptor.name).in_([d.lower() for d in en_descriptors])
-                    ).all()
-                    coffee.roastery_descriptors = matched
-
+            apply_scrape(db, coffee, result)
             results["refreshed"] += 1
         except Exception as e:
             results["failed"] += 1

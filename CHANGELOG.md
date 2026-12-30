@@ -8,16 +8,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- New interface: the open bag with a large grind setting, bags at home, a list of all coffee, a page for each coffee
+- Opening and finishing a bag, history of grind settings, a suggested setting for new coffee
+- Adding a coffee with one link. Buying the same one again does not make a second record
+- Undo after every change except deleting and updating from the site
+- Dark theme
+- Ukrainian names of flavours. Flavours that the roastery uses and BeanBrain did not know are added
+- Local copies of photos of bags, made from the originals
 - Daily database backups made by the backend, and one before every migration
 - Tests for migrations and backups, including a check that models and migrations agree
 
 ### Changed
+- `GET /api/coffees/` returns whole coffees. `avg_rating`, `person_rating` and `default_grind` are gone
+- People, grinders and brew setups that are in use cannot be deleted
+- SvelteKit 3, Vite 8 and TypeScript 6, without Tailwind CSS
 - One process instead of two: the backend serves the built UI, the API moved under `/api`
 - Database, backups and avatars live in one data directory (`BEANBRAIN_DATA_DIR`), which replaces `DATABASE_URL`
 - Development ports are 42001 and 42002
 - Deployment scripts are part of the repository: releases, health check, automatic and manual rollback
 
+### Removed
+- The hand-drawn interface: sidebar, filters, equipment pages, avatars on screen
+
 ### Fixed
+- More than half of the flavours were lost when reading a coffee, also because the site mixes Cyrillic letters into English words
+- Rating a coffee again erased its comment if none was sent
 - Backend could not start with an empty database, because the baseline migration created no tables
 - Startup errors were hidden by the logging setup of Alembic
 - Old backups are thinned out by count, so a long pause no longer deletes all of them

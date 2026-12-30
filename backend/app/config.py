@@ -11,3 +11,4 @@ FRONTEND_DIR = Path(os.environ.get("BEANBRAIN_FRONTEND_DIR", ROOT / "frontend" /
 DATABASE_PATH = DATA_DIR / "beanbrain.db"
 BACKUP_DIR = DATA_DIR / "backups"
 AVATAR_DIR = DATA_DIR / "avatars"
+IMAGE_DIR = DATA_DIR / "images"
